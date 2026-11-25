@@ -1,3 +1,4 @@
+import type { CountryCode } from "libphonenumber-js"
 import { apiFetch, readApiError } from "./client"
 
 export const TeamVisibility = {
@@ -12,7 +13,7 @@ export type Site = {
 	id: number
 	name: string
 	timeZoneId: string
-	countryCode: string
+	countryCode: CountryCode
 	mainPhoneNumber: string | null
 	teamVisibility: TeamVisibilityId
 }

@@ -50,9 +50,9 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
   - [x] Coller `+33 6 12 34 56 78` choisit la France tout seul
   - [x] Valeur envoyée à l’API en E.164 ; message d’erreur sous le champ si le numéro est incomplet
   - [ ] Utilisé partout : téléphone pro, cellulaire perso, contacts d’urgence, numéro principal du site (fait : téléphone pro ; le reste avec les étapes 10, 11 et 13)
-- [ ] 9. Annuaire et fiche : « (514) 555-1234, poste 2045 » (lien `tel:` avec le poste) ; « Poste 2045 » seul si le site n’a pas de numéro
-  - [ ] Téléphone pro (`WorkPhone`, ligne directe ou cellulaire pro) affiché à part avec son propre lien `tel:`, s’il existe
-  - [ ] Numéro du site + poste affiché seulement si l’employé a un poste
+- [x] 9. Annuaire et fiche : « (514) 555-1234, poste 2045 » (lien `tel:` avec le poste) ; « Poste 2045 » seul si le site n’a pas de numéro
+  - [x] Téléphone pro (`WorkPhone`, ligne directe ou cellulaire pro) affiché à part avec son propre lien `tel:`, s’il existe
+  - [x] Numéro du site + poste affiché seulement si l’employé a un poste
 - [ ] 10. Page **Mon profil** (menu du compte) : ma fiche en lecture ; en modification, mon prénom d’usage, mes langues, mes coordonnées personnelles, mon adresse, mon anniversaire (case « Afficher à mes collègues ») et mes contacts d’urgence
 - [ ] 11. Formulaire employé / fiche (Admin du site) : poste, téléphone pro, section « Coordonnées personnelles » repliée par défaut
 - [ ] 12. Fiche vue par le manager : bloc « Contacts d’urgence » ; rien de personnel pour les collègues

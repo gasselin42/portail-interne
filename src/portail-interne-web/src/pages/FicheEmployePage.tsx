@@ -11,6 +11,7 @@ import { formatDate, formatRange, todayIso } from "../utils/date"
 import { ScheduleOutlined } from "@mui/icons-material"
 import { useAsync } from "../hooks/useAsync"
 import { listSchedules } from "../api/schedules"
+import { WorkPhones } from "../components/employees/WorkPhones"
 
 export function FicheEmployePage() {
 	const { id } = useParams()
@@ -135,7 +136,7 @@ export function FicheEmployePage() {
 							</div>
 							<div>
 								<dt className="font-medium text-slate-500">Téléphone</dt>
-								<dd className="text-slate-900">{employee.workPhone || "-"}</dd>
+								<dd className="text-slate-900"><WorkPhones workPhone={employee.workPhone} siteMainPhoneNumber={employee.siteMainPhoneNumber} phoneExtension={employee.phoneExtension}/></dd>
 							</div>
 							<div>
 								<dt className="font-medium text-slate-500">Manager</dt>

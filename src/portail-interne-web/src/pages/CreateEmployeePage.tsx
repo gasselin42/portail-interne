@@ -25,7 +25,6 @@ import { listSites } from "../api/sites"
 import { useSession } from "../session/useSession"
 import { isGlobalAdmin } from "../session/permission"
 import { PhoneInput } from "../components/common/PhoneInput"
-import type { CountryCode } from "libphonenumber-js"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -71,7 +70,7 @@ export function CreateEmployeePage() {
 	const photoInputRef = useRef<HTMLInputElement>(null)
 
 	const sites = useAsync((signal) => listSites(signal), [])
-	const workPhoneCountry = (sites.data?.find((s) => s.id === siteId)?.countryCode ?? me?.siteCountryCode ?? "CA") as CountryCode
+	const workPhoneCountry = (sites.data?.find((s) => s.id === siteId)?.countryCode ?? me?.siteCountryCode ?? "CA")
 
 	useEffect(() => {
 		if (!enEdition || employeId === null) return

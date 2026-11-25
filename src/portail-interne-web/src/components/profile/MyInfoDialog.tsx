@@ -10,6 +10,7 @@ import { todayIso } from "../../utils/date"
 import { Modal } from "../dialogs/Modal"
 import { ErrorBanner } from "../feedback/Banner"
 import type { Me } from "../../api/auth"
+import { WorkPhones } from "../employees/WorkPhones"
 
 type Props = {
 	open: boolean
@@ -77,7 +78,7 @@ function MyInfoDetails({ me, year, employee, sites, balance, onClose }: DetailsP
 				<dt className="text-slate-500">Courriel</dt>
 					<dd className="text-slate-900">{me.email}</dd>
 				<dt className="text-slate-500">Téléphone</dt>
-					<dd className="text-slate-900">{me.workPhone ?? "—"}</dd>
+					<dd className="text-slate-900"><WorkPhones workPhone={me.workPhone} siteMainPhoneNumber={me.siteMainPhoneNumber} phoneExtension={me.phoneExtension} /></dd>
 				<dt className="text-slate-500">Site</dt>
 					<dd className="text-slate-900">{site?.name} ({site?.timeZoneId})</dd>
 				<dt className="text-slate-500">Manager</dt>

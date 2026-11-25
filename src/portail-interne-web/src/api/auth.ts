@@ -1,3 +1,4 @@
+import type { CountryCode } from "libphonenumber-js"
 import type { DepartementId, RoleId } from "./admin"
 import { apiFetch, readApiError } from "./client"
 import { clearSession, TOKEN_KEY } from "./session"
@@ -28,7 +29,7 @@ export type Me = {
 	isActive: boolean
 	siteId: number
 	siteTimeZoneId: string
-	siteCountryCode: string
+	siteCountryCode: CountryCode
 	languages: string[]
 	hireDate: string
 }

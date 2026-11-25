@@ -10,6 +10,7 @@ import { SearchBar } from "../components/common/SearchBar"
 import { useAsync } from "../hooks/useAsync"
 import { listSites } from "../api/sites"
 import { inputClass } from "../ui/fields"
+import { WorkPhones } from "../components/employees/WorkPhones"
 
 export function AnnuairePage() {
 	const [searchParams, setSearchParams] = useSearchParams()
@@ -88,28 +89,25 @@ export function AnnuairePage() {
 					</p>
 				) : (
 					<div className="overflow-x-auto">
-						<table className="w-full min-w-180 border-collapse text-left">
+						<table className="w-full min-w-180 border-collapse text-left table-fixed">
 							<thead>
 								<tr className="border-b border-slate-200 bg-slate-50/80">
-									<th className="px-5 py-3.5 text-sm font-semibold tracking-wide text-slate-500 uppercase">
-										Nom
+									<th className="w-[24%] px-5 py-3.5 text-sm font-semibold tracking-wide text-slate-500 uppercase">
+										Employé
 									</th>
-									<th className="px-5 py-3.5 text-sm font-semibold tracking-wide text-slate-500 uppercase">
-										Prénom
-									</th>
-									<th className="px-5 py-3.5 text-sm font-semibold tracking-wide text-slate-500 uppercase">
+									<th className="w-[26%] px-5 py-3.5 text-sm font-semibold tracking-wide text-slate-500 uppercase">
 										Email
 									</th>
-									<th className="px-5 py-3.5 text-sm font-semibold tracking-wide text-slate-500 uppercase">
-										Poste
+									<th className="w-[20%] px-5 py-3.5 text-sm font-semibold tracking-wide text-slate-500 uppercase">
+										Téléphone
 									</th>
-									<th className="px-5 py-3.5 text-sm font-semibold tracking-wide text-slate-500 uppercase">
+									<th className="w-[16%] px-5 py-3.5 text-sm font-semibold tracking-wide text-slate-500 uppercase hidden lg:table-cell">
 										Département
 									</th>
-									<th className="px-5 py-3.5 text-sm font-semibold tracking-wide text-slate-500 uppercase">
+									<th className="w-[10%] px-5 py-3.5 text-sm font-semibold tracking-wide text-slate-500 uppercase">
 										Site
 									</th>
-									<th className="w-0 px-5 py-3.5" />
+									<th className="w-16 px-5 py-3.5" />
 								</tr>
 							</thead>
 							<tbody>
@@ -118,13 +116,19 @@ export function AnnuairePage() {
 										key={employee.id}
 										className="border-b border-slate-100 transition last:border-b-0 hover:bg-slate-50/70"
 									>
-										<td className="px-5 py-3.5 text-sm font-medium text-slate-900">
-											{employee.lastName}
+										<td className="px-5 py-3.5 text-sm">
+											<span className="font-semibold text-slate-900">{employee.firstName} {employee.lastName}</span>
+											{employee.jobTitle !== "" && (
+												<span className="block text-xs font-normal text-slate-500">
+													{employee.jobTitle}
+												</span>
+											)}
 										</td>
-										<td className="px-5 py-3.5 text-sm text-slate-700">{employee.firstName}</td>
-										<td className="px-5 py-3.5 text-sm text-slate-600">{employee.email}</td>
-										<td className="px-5 py-3.5 text-sm text-slate-600">{employee.jobTitle}</td>
+										<td title={employee.email} className="px-5 py-3.5 text-sm text-slate-600 truncate">{employee.email}</td>
 										<td className="px-5 py-3.5 text-sm text-slate-600">
+											<WorkPhones workPhone={employee.workPhone} siteMainPhoneNumber={employee.siteMainPhoneNumber} phoneExtension={employee.phoneExtension}/>
+										</td>
+										<td className="px-5 py-3.5 text-sm text-slate-600 hidden lg:table-cell">
 											{DEPARTEMENT_LABELS[employee.departement]}
 										</td>
 										<td className="px-5 py-3.5 text-sm text-slate-600">
