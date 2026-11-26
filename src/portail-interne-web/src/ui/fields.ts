@@ -7,3 +7,5 @@ export const fieldBase = "w-full rounded-lg border border-slate-200 bg-white py-
 export const inputClass = `${fieldBase} px-3`
 
 export const sectionTitle = "text-xs font-semibold uppercase tracking-wide text-slate-500"
+
+export const dlClass = "mt-4 grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm"

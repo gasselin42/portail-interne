@@ -1,6 +1,6 @@
 import { useLocation, Link, useNavigate } from "react-router-dom"
 import { useSession } from "../session/useSession"
-import { isNavItemActive, NAV_ITEMS } from "./navItems"
+import { isNavItemActive, NAV_ITEMS, type NavItem } from "./navItems"
 import { ROLE_LABELS } from "../api/admin"
 import { LogoutOutlined, SettingsOutlined, ScheduleOutlined, BadgeOutlined } from "@mui/icons-material"
 import { Avatar } from "../components/employees/Avatar"
@@ -8,7 +8,7 @@ import { Brand } from "../components/common/Brand"
 import { linkClasses } from "../ui/buttons"
 import { NotificationBell } from "../components/notifications/NotificationBell"
 
-export type UserDialog = "presence" | "info" | "preferences"
+export type UserDialog = "presence" | "preferences"
 
 type Props = {
 	collapsed: boolean
@@ -23,6 +23,9 @@ export function SidebarContent({ collapsed, onNavigate, onOpenDialog }: Props) {
 
 	const navItems = NAV_ITEMS.filter((i) => !i.visible || i.visible(me))
 	const labelClass = collapsed ? "sr-only" : "whitespace-nowrap"
+
+	const myProfile: NavItem = { to: "/profile", label: "Mon profil", icon: BadgeOutlined }
+	const isMyProfileActive = isNavItemActive(myProfile, pathname)
 
 	function handleLogout() {
 		onNavigate?.()
@@ -90,15 +93,16 @@ export function SidebarContent({ collapsed, onNavigate, onOpenDialog }: Props) {
 						</button>
 					</li>
 					<li>
-						<button
-							type="button"
-							onClick={() => onOpenDialog("info")}
-							title={collapsed ? "Mes infos" : undefined}
-							className={linkClasses(false, collapsed)}
+						<Link
+							to={myProfile.to}
+							onClick={onNavigate}
+							title={collapsed ? myProfile.label : undefined}
+							aria-current={isMyProfileActive ? "page" : undefined}
+							className={linkClasses(isMyProfileActive, collapsed)}
 						>
-							<BadgeOutlined fontSize="small" />
-							<span className={labelClass}>Mes infos</span>
-						</button>
+							<myProfile.icon fontSize="small" />
+							<span className={labelClass}>{myProfile.label}</span>
+						</Link>
 					</li>
 					<li>
 						<button

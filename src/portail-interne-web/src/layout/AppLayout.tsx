@@ -11,7 +11,6 @@ import { PageCrash } from "../components/errors/PageCrash"
 import { PresenceDialog } from "../components/profile/PresenceDialog"
 import { PreferencesDialog } from "../components/profile/PreferencesDialog"
 import { ReturnBanner } from "../components/profile/ReturnBanner"
-import { MyInfoDialog } from "../components/profile/MyInfoDialog"
 import { UnreadCountProvider } from "../notifications/UnreadCountProvider"
 import { MobileNotificationLink } from "../components/notifications/MobileNotificationLink"
 
@@ -103,7 +102,6 @@ export function AppLayout() {
 					onClose={() => setOpenDialog(null)}
 					onDeparted={() => setPresenceVersion((v) => v + 1)}
 				/>
-				<MyInfoDialog open={openDialog === "info"} onClose={() => setOpenDialog(null)} />
 				<PreferencesDialog open={openDialog === "preferences"} onClose={() => setOpenDialog(null)} onSaved={() => setPreferencesVersion((v) => v + 1)} />
 				<Dialog open={mobileOpen} onClose={setMobileOpen} className="relative z-50 lg:hidden">
 					<DialogBackdrop

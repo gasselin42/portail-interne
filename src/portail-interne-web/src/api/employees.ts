@@ -1,3 +1,4 @@
+import type { CountryCode } from "libphonenumber-js"
 import type { DepartementId } from "./admin"
 import { apiFetch, readApiError } from "./client"
 
@@ -51,6 +52,42 @@ export type EmployeeLookupResult = {
 	hasMore: boolean
 }
 
+export type PrivateDetails = {
+	personalMobilePhone: string | null
+	personalEmail: string | null
+	addressLine1: string | null
+	addressLine2: string | null
+	city: string | null
+	region: string | null
+	postalCode: string | null
+	country: CountryCode | null
+	birthMonth: number | null
+	birthDay: number | null
+	showBirthday: boolean
+}
+
+export type EmergencyContactResponse = EmergencyContactRequest & {
+	sortOrder: number
+}
+
+export type EmergencyContactRequest = {
+	name: string
+	relationship: string
+	phoneNumber: string
+}
+
+export type PrivateInfo = {
+	details: PrivateDetails | null
+	emergencyContacts: EmergencyContactResponse[]
+}
+
+export type UpdateProfileRequest = {
+	preferredName: string | null
+	languages: string[]
+	details: PrivateDetails
+	emergencyContacts: EmergencyContactRequest[]
+}
+
 export async function listEmployees(search?: string, siteId?: number, signal?: AbortSignal): Promise<EmployeeListItem[]> {
 	const query = new URLSearchParams()
 
@@ -102,4 +139,25 @@ export async function lookupEmployees(
 	}
 
 	return (await res.json()) as EmployeeLookupResult
+}
+
+export async function getPrivateInfo(id: number, signal?: AbortSignal): Promise<PrivateInfo> {
+	const res = await apiFetch(`/api/employees/${id}/private`, { signal })
+
+	if (!res.ok) {
+		throw new Error(await readApiError(res, "Impossible de charger les détails privés de l'employé"))
+	}
+
+	return (await res.json()) as PrivateInfo
+}
+
+export async function updateProfile(id: number, request: UpdateProfileRequest) {
+	const res = await apiFetch(`/api/employees/${id}/profile`, {
+		method: "PUT",
+		body: JSON.stringify(request),
+	})
+
+	if (!res.ok) {
+		throw new Error(await readApiError(res, "Impossible de mettre à jour les détails de l'employé"))
+	}
 }

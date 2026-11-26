@@ -25,6 +25,7 @@ import { TeamPage } from "./pages/TeamPage"
 import { SitesPage } from "./pages/SitesPage"
 import { SitePage } from "./pages/SitePage"
 import { NotificationsPage } from "./pages/NotificationsPage"
+import { ProfilePage } from "./pages/ProfilePage"
 
 export default function App() {
 	return (
@@ -53,6 +54,7 @@ export default function App() {
 								<Route path="/leaves/new" element={<Navigate to="/leaves?nouvelle=1" replace />} />
 								<Route path="/calendar" element={<CalendarPage />} />
 								<Route path="/notifications" element={<NotificationsPage />} />
+								<Route path="/profile" element={<ProfilePage />} />
 
 								<Route element={<RequireApprover />}>
 									<Route path="/approvals" element={<ApprovalsPage />} />
