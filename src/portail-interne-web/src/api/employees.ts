@@ -39,6 +39,7 @@ export type EmployeeOption = {
 	id: number
 	firstName: string
 	lastName: string
+	preferredName?: string | null
 }
 
 /** Un résultat de recherche : une option, avec de quoi la reconnaître. */

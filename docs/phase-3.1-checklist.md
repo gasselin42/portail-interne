@@ -57,7 +57,7 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 - [x] 11. Formulaire employé / fiche (Admin du site) : poste, téléphone pro, section « Coordonnées personnelles » repliée par défaut
 - [x] 12. Fiche vue par le manager : bloc « Contacts d’urgence » ; rien de personnel pour les collègues
 - [x] 13. Écran Sites : champ numéro principal
-- [ ] 14. Nom affiché partout (une seule fonction) : prénom d’usage s’il existe ; initiales de l’avatar comprises
+- [x] 14. Nom affiché partout (une seule fonction) : prénom d’usage s’il existe ; initiales de l’avatar comprises
 - [ ] 15. Fiche : langues, local, « Depuis le 3 mars 2024 (2 ans) »
 - [ ] 16. Annuaire : filtre par langue, gardé dans l’URL comme le filtre par site
 - [ ] 17. Accueil : widget **Anniversaires de la semaine** (masqué s’il est vide)

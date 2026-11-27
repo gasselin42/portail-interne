@@ -7,10 +7,11 @@ type Props = {
 	photoUrl: string | null
 	firstName: string
 	lastName: string
+	preferredName?: string | null
 	size?: AvatarSize
 }
 
-export function EmployeePhoto({ photoUrl, firstName, lastName, size = "md" }: Props) {
+export function EmployeePhoto({ photoUrl, firstName, lastName, preferredName, size = "md" }: Props) {
 	const [loaded, setLoaded] = useState<{ url: string; src: string} | null>(null)
 
 	useEffect(() => {
@@ -43,6 +44,7 @@ export function EmployeePhoto({ photoUrl, firstName, lastName, size = "md" }: Pr
 		<Avatar
 			firstName={firstName}
 			lastName={lastName}
+			preferredName={preferredName}
 			size={size}
 		/>
 	)

@@ -55,9 +55,9 @@ public class AvailabilityController : ControllerBase
 			.AsNoTracking()
 			.Where(e => ids.Contains(e.Id) && e.IsActive)
 			.OrderBy(e => e.LastName)
-			.ThenBy(e => e.FirstName)
+			.ThenBy(e => e.DisplayFirstNameKey)
 			.ThenBy(e => e.Id)
-			.Select(e => new { e.Id, e.FirstName, e.LastName, e.Site.TimeZoneId })
+			.Select(e => new { e.Id, FirstName = e.PreferredName ?? e.FirstName, e.LastName, e.Site.TimeZoneId })
 			.ToListAsync();
 
 		if (employees.Count != ids.Count)

@@ -15,7 +15,7 @@ export function HomePage() {
 		<div className="mx-auto max-w-5xl px-6 py-10">
 			<PageHeader
 				eyebrow="Accueil"
-				title={`Bonjour, ${me?.firstName}`}
+				title={`Bonjour, ${me?.preferredName ?? me?.firstName}`}
 				description="Voici ton portail."
 				actions={
 					<>

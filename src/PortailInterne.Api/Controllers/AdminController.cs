@@ -179,7 +179,7 @@ public class AdminController(AppDbContext db, PasswordService passwords, PhotoSt
 			SiteMainPhoneNumber = employee.Site.MainPhoneNumber,
 			SiteCountryCode = employee.Site.CountryCode,
             ManagerId = employee.ManagerId,
-			ManagerFirstName = manager?.FirstName,
+			ManagerFirstName = manager?.PreferredName ?? manager?.FirstName,
 			ManagerLastName = manager?.LastName,
             Role = employee.UserAccount.Role.Value,
             PhotoUrl = employee.PhotoFileName == null
@@ -328,7 +328,7 @@ public class AdminController(AppDbContext db, PasswordService passwords, PhotoSt
 				UserAccountId = u.Id,
 				EmployeeId = u.EmployeeId,
 				Email = u.Email,
-				FirstName = u.Employee.FirstName,
+				FirstName = u.Employee.PreferredName ?? u.Employee.FirstName,
 				LastName = u.Employee.LastName,
 				Role = u.Role!.Value,
 				Departement = u.Employee.Departement,

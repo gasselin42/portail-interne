@@ -52,7 +52,7 @@ public class WorkSchedulesController : ControllerBase
 				Id = s.Id,
 				EffectiveFrom = s.EffectiveFrom,
 				CreatedAt = s.CreatedAt,
-				CreatedByFirstName = s.CreatedBy.FirstName,
+				CreatedByFirstName = s.CreatedBy.PreferredName ?? s.CreatedBy.FirstName,
 				CreatedByLastName = s.CreatedBy.LastName,
 				IsEditable = s.EffectiveFrom >= today,
 				Days = s.Days.Select(d => new WorkScheduleDayDto
@@ -131,7 +131,7 @@ public class WorkSchedulesController : ControllerBase
 			Id = schedule.Id,
 			EffectiveFrom = schedule.EffectiveFrom,
 			CreatedAt = schedule.CreatedAt,
-			CreatedByFirstName = caller.FirstName,
+			CreatedByFirstName = caller.PreferredName ?? caller.FirstName,
 			CreatedByLastName = caller.LastName,
 			IsEditable = schedule.EffectiveFrom >= today,
 			Days = schedule.Days.Select(d => new WorkScheduleDayDto

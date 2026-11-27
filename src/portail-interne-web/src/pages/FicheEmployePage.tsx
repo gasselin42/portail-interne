@@ -18,6 +18,7 @@ import { PersonalForm } from "../components/profile/PersonalForm"
 import { PersonalDetails } from "../components/profile/PersonalDetails"
 import { EmergencyContacts } from "../components/profile/EmergencyContacts"
 import { ContactsForm } from "../components/profile/ContactsForm"
+import { displayName } from "../utils/names"
 
 export function FicheEmployePage() {
 	const { id } = useParams()
@@ -105,11 +106,12 @@ export function FicheEmployePage() {
 									photoUrl={employee.photoUrl}
 									firstName={employee.firstName}
 									lastName={employee.lastName}
+									preferredName={employee.preferredName}
 									size="xl"
 								/>
 								<div className="min-w-0">
 									<h1 className="text-3xl font-semibold tracking-tight text-slate-900">
-										{employee.firstName} {employee.lastName}
+										{displayName(employee)}
 									</h1>
 									<p className="mt-1 text-sm text-slate-500">{employee.jobTitle || "-"}</p>
 								</div>
@@ -226,7 +228,7 @@ export function FicheEmployePage() {
 					onClose={() => setDeclareLeaveOpen(false)}
 					onDeclared={(leave) => {
 						setDeclareLeaveOpen(false)
-						setSuccess(`Congé maladie déclaré pour ${employee.firstName} ${employee.lastName}, ${formatRange(leave.startDate, leave.endDate)}.`)
+						setSuccess(`Congé maladie déclaré pour ${displayName(employee)}, ${formatRange(leave.startDate, leave.endDate)}.`)
 					}}
 				/>
 			}

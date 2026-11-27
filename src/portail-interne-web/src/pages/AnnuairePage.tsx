@@ -11,6 +11,7 @@ import { useAsync } from "../hooks/useAsync"
 import { listSites } from "../api/sites"
 import { inputClass } from "../ui/fields"
 import { WorkPhones } from "../components/employees/WorkPhones"
+import { displayName } from "../utils/names"
 
 export function AnnuairePage() {
 	const [searchParams, setSearchParams] = useSearchParams()
@@ -117,7 +118,7 @@ export function AnnuairePage() {
 										className="border-b border-divider transition last:border-b-0 hover:bg-slate-50/70"
 									>
 										<td className="px-5 py-3.5 text-sm">
-											<span className="font-semibold text-slate-900">{employee.firstName} {employee.lastName}</span>
+											<span className="font-semibold text-slate-900">{displayName(employee)}</span>
 											{employee.jobTitle !== "" && (
 												<span className="block text-xs font-normal text-slate-500">
 													{employee.jobTitle}

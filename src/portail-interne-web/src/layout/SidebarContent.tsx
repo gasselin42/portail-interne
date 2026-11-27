@@ -7,6 +7,7 @@ import { Avatar } from "../components/employees/Avatar"
 import { Brand } from "../components/common/Brand"
 import { linkClasses } from "../ui/buttons"
 import { NotificationBell } from "../components/notifications/NotificationBell"
+import { displayName } from "../utils/names"
 
 export type UserDialog = "presence" | "preferences"
 
@@ -71,10 +72,10 @@ export function SidebarContent({ collapsed, onNavigate, onOpenDialog }: Props) {
 			<div className="border-t border-divider px-3 py-4">
 				{me && (
 					<div className={`flex items-center gap-3 px-3 ${collapsed ? "justify-center" : ""}`}>
-						<Avatar firstName={me.firstName} lastName={me.lastName} size="md" />
+						<Avatar firstName={me.firstName} lastName={me.lastName} preferredName={me.preferredName} size="md" />
 						<div className={`min-w-0 ${labelClass}`}>
 							<p className="truncate text-sm font-medium text-slate-900">
-								{me.firstName} {me.lastName}
+								{displayName(me)}
 							</p>
 							<p className="text-xs text-slate-500 truncate">{ROLE_LABELS[me.role]}</p>
 						</div>

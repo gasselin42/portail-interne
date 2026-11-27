@@ -126,7 +126,7 @@ function MeetingForm({ initialDate, onClose, onSaved, meeting }: FormProps) {
 	const organizer: EmployeeOption | null = meeting
 		? { id: meeting.organizer.employeeId, firstName: meeting.organizer.firstName, lastName: meeting.organizer.lastName }
 		: me
-			? { id: me.employeeId, firstName: me.firstName, lastName: me.lastName }
+			? { id: me.employeeId, firstName: me.preferredName ?? me.firstName, lastName: me.lastName }
 			: null
 
 	function addParticipant(employee: EmployeeOption | null) {

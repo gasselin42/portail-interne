@@ -6,6 +6,7 @@ import { CloseOutlined } from "@mui/icons-material"
 import { focusRing } from "../../ui/buttons"
 import { Avatar } from "./Avatar"
 import { fieldBase } from "../../ui/fields"
+import { displayName } from "../../utils/names"
 
 const SEARCH_DELAY_MS = 250
 
@@ -20,7 +21,7 @@ type Props = {
 }
 
 function fullName(e: EmployeeOption): string {
-	return `${e.firstName} ${e.lastName}`
+	return displayName(e)
 }
 
 export function EmployeeCombobox({
@@ -126,7 +127,7 @@ export function EmployeeCombobox({
 									value={employee}
 									className={`group flex items-center gap-3 rounded-md px-2 py-2 cursor-default select-none data-focus:bg-sky-600 data-focus:text-white data-selected:not-data-focus:bg-sky-50 ${loading ? "opacity-60" : ""}`}
 								>
-									<Avatar firstName={employee.firstName} lastName={employee.lastName} size="sm" />
+									<Avatar firstName={employee.firstName} lastName={employee.lastName} preferredName={employee.preferredName} size="sm" />
 									<div className="min-w-0 flex-1">
 										<p className="truncate text-sm text-slate-900 group-data-focus:text-white">{fullName(employee)}</p>
 										<p className="truncate text-xs text-slate-500 group-data-focus:text-sky-100">{[employee.jobTitle, DEPARTEMENT_LABELS[employee.departement]].filter(Boolean).join(" · ")}</p>

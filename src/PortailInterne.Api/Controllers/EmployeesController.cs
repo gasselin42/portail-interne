@@ -114,7 +114,7 @@ public class EmployeesController : ControllerBase
 
             if (manager is not null)
             {
-                employeeDetails.ManagerFirstName = manager.FirstName;
+                employeeDetails.ManagerFirstName = manager.PreferredName ?? manager.FirstName;
                 employeeDetails.ManagerLastName = manager.LastName;
             }
         }

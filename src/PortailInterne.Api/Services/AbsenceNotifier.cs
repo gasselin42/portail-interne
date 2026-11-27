@@ -74,7 +74,7 @@ public class AbsenceNotifier
 		var employee = await _db.Employees
 			.AsNoTracking()
 			.Where(e => e.Id == employeeId)
-			.Select(e => new { e.FirstName, e.LastName, e.Site.TimeZoneId, e.ManagerId })
+			.Select(e => new { FirstName = e.PreferredName ?? e.FirstName, e.LastName, e.Site.TimeZoneId, e.ManagerId })
 			.FirstOrDefaultAsync();
 
 		if (employee is null)
@@ -145,7 +145,7 @@ public class AbsenceNotifier
 		var employee = await _db.Employees
 			.AsNoTracking()
 			.Where(e => e.Id == employeeId)
-			.Select(e => new { e.FirstName, e.LastName, e.Site.TimeZoneId })
+			.Select(e => new { FirstName = e.PreferredName ?? e.FirstName, e.LastName, e.Site.TimeZoneId })
 			.FirstOrDefaultAsync();
 
 		if (employee is null)

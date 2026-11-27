@@ -125,12 +125,12 @@ public class LeavesController : ControllerBase
 			return BadRequest(new { message = validate });
 
 		if ((await _schedule.WorkedDaysAsync(employee.Id, DateOnly.FromDateTime(request.StartDate), DateOnly.FromDateTime(request.EndDate))).Count == 0)
-			return BadRequest(new { message = $"Aucun jour travaillé par {employee.FirstName} durant cette période." });
+			return BadRequest(new { message = $"Aucun jour travaillé par {employee.PreferredName ?? employee.FirstName} durant cette période." });
 		
 		var overlap = await FindOverlapAsync(request.EmployeeId, request.StartDate, request.EndDate, [LeaveStatus.EnAttente, LeaveStatus.Approuve]);
 
 		if (overlap is not null)
-			return Conflict(new { message = $"{employee.FirstName} a déjà une demande {DescribePeriod(overlap.StartDate, overlap.EndDate)} qui chevauche cette période." });
+			return Conflict(new { message = $"{employee.PreferredName ?? employee.FirstName} a déjà une demande {DescribePeriod(overlap.StartDate, overlap.EndDate)} qui chevauche cette période." });
 	
 		var leave = new LeaveRequest
         {
@@ -160,7 +160,7 @@ public class LeavesController : ControllerBase
             Status = leave.Status,
             Reason = leave.Reason,
             CreatedAt = leave.CreatedAt,
-			CreatedByFirstName = caller!.FirstName,
+			CreatedByFirstName = caller!.PreferredName ?? caller!.FirstName,
 			CreatedByLastName = caller!.LastName
         };
 
@@ -192,7 +192,7 @@ public class LeavesController : ControllerBase
                 Status = l.Status,
                 Reason = l.Reason,
                 CreatedAt = l.CreatedAt,
-				CreatedByFirstName = l.CreatedBy != null ? l.CreatedBy.FirstName : null,
+				CreatedByFirstName = l.CreatedBy != null ? l.CreatedBy.PreferredName ?? l.CreatedBy.FirstName : null,
 				CreatedByLastName = l.CreatedBy != null ? l.CreatedBy.LastName : null
             })
             .ToListAsync();
@@ -255,7 +255,7 @@ public class LeavesController : ControllerBase
             {
                 Id = l.Id,
                 EmployeeId = l.EmployeeId,
-                EmployeeFirstName = l.Employee.FirstName,
+                EmployeeFirstName = l.Employee.PreferredName ?? l.Employee.FirstName,
                 EmployeeLastName = l.Employee.LastName,
                 StartDate = l.StartDate,
                 EndDate = l.EndDate,

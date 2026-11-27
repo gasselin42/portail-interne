@@ -114,13 +114,13 @@ public class MeetingsController : ControllerBase
 		var response = new MeetingDetailResponse
 		{
 			Meeting = MeetingMapping.ToResponse(meeting, caller?.Color, caller?.Response),
-			Organizer = new MeetingPerson { EmployeeId = meeting.OrganizerId, FirstName = meeting.Organizer.FirstName, LastName = meeting.Organizer.LastName, Response = ParticipantResponse.Accepte },
+			Organizer = new MeetingPerson { EmployeeId = meeting.OrganizerId, FirstName = meeting.Organizer.PreferredName ?? meeting.Organizer.FirstName, LastName = meeting.Organizer.LastName, Response = ParticipantResponse.Accepte },
 			Participants = meeting.Participants
 						.Where(p => p.EmployeeId != meeting.OrganizerId)
 						.OrderBy(p => p.Employee.LastName)
-						.ThenBy(p => p.Employee.FirstName)
+						.ThenBy(p => p.Employee.DisplayFirstNameKey)
 						.ThenBy(p => p.EmployeeId)
-						.Select(p => new MeetingPerson { EmployeeId = p.EmployeeId, FirstName = p.Employee.FirstName, LastName = p.Employee.LastName, Response = p.Response })
+						.Select(p => new MeetingPerson { EmployeeId = p.EmployeeId, FirstName = p.Employee.PreferredName ?? p.Employee.FirstName, LastName = p.Employee.LastName, Response = p.Response })
 						.ToList(),
 			CanEdit = canEdit
 		};
@@ -259,13 +259,13 @@ public class MeetingsController : ControllerBase
 			if (request.Response == ParticipantResponse.Decline)
 			{
 				AddNotification(meeting.OrganizerId, NotificationType.MeetingDeclined, meeting.StartAt, organizer.Zone,
-					$"{participant.Employee.FirstName} {participant.Employee.LastName} a décliné « {meeting.Title} », " + MeetingTexts.FormatWhen(meeting.StartAt, organizer.Zone) + ".");
+					$"{participant.Employee.PreferredName ?? participant.Employee.FirstName} {participant.Employee.LastName} a décliné « {meeting.Title} », " + MeetingTexts.FormatWhen(meeting.StartAt, organizer.Zone) + ".");
 			}
 
 			if (request.Response == ParticipantResponse.Accepte && oldResponse == ParticipantResponse.Decline)
 			{
 				AddNotification(meeting.OrganizerId, NotificationType.MeetingDeclinedWithdrawn, meeting.StartAt, organizer.Zone,
-					$"{participant.Employee.FirstName} {participant.Employee.LastName} participera finalement à « {meeting.Title} », " + MeetingTexts.FormatWhen(meeting.StartAt, organizer.Zone) + ".");
+					$"{participant.Employee.PreferredName ?? participant.Employee.FirstName} {participant.Employee.LastName} participera finalement à « {meeting.Title} », " + MeetingTexts.FormatWhen(meeting.StartAt, organizer.Zone) + ".");
 			}
 		
 			await _db.SaveChangesAsync();
@@ -339,7 +339,7 @@ public class MeetingsController : ControllerBase
 	private Task<PersonInfo> LoadPersonAsync(int employeeId) =>
 		_db.Employees
 			.Where(e => e.Id == employeeId)
-			.Select(e => new PersonInfo(e.Id, e.FirstName, e.LastName, e.Site.TimeZoneId))
+			.Select(e => new PersonInfo(e.Id, e.PreferredName ?? e.FirstName, e.LastName, e.Site.TimeZoneId))
 			.FirstAsync();
 
 	private async Task<(List<PersonInfo> Participants, string? Error)> LoadParticipantsAsync(MeetingKind kind, MeetingFormRequest request, int organizerId)
@@ -360,7 +360,7 @@ public class MeetingsController : ControllerBase
 
 		var participants = await _db.Employees
 			.Where(e => participantsIds.Contains(e.Id) && e.IsActive)
-			.Select(e => new PersonInfo(e.Id, e.FirstName, e.LastName, e.Site.TimeZoneId))
+			.Select(e => new PersonInfo(e.Id, e.PreferredName ?? e.FirstName, e.LastName, e.Site.TimeZoneId))
 			.ToListAsync();
 
 		if (participants.Count != participantsIds.Count)
