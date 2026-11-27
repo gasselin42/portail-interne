@@ -53,7 +53,7 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 - [x] 9. Annuaire et fiche : « (514) 555-1234, poste 2045 » (lien `tel:` avec le poste) ; « Poste 2045 » seul si le site n’a pas de numéro
   - [x] Téléphone pro (`WorkPhone`, ligne directe ou cellulaire pro) affiché à part avec son propre lien `tel:`, s’il existe
   - [x] Numéro du site + poste affiché seulement si l’employé a un poste
-- [ ] 10. Page **Mon profil** (menu du compte) : ma fiche en lecture ; en modification, mon prénom d’usage, mes langues, mes coordonnées personnelles, mon adresse, mon anniversaire (case « Afficher à mes collègues ») et mes contacts d’urgence
+- [x] 10. Page **Mon profil** (menu du compte) : ma fiche en lecture ; en modification, mon prénom d’usage, mes langues, mes coordonnées personnelles, mon adresse, mon anniversaire (case « Afficher à mes collègues ») et mes contacts d’urgence
 - [ ] 11. Formulaire employé / fiche (Admin du site) : poste, téléphone pro, section « Coordonnées personnelles » repliée par défaut
 - [ ] 12. Fiche vue par le manager : bloc « Contacts d’urgence » ; rien de personnel pour les collègues
 - [ ] 13. Écran Sites : champ numéro principal

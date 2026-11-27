@@ -1,15 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ChangeEvent } from "react"
 import { inputClass } from "../../ui/fields"
-import parsePhoneNumberFromString, { AsYouType, getCountries, getCountryCallingCode, type CountryCode } from "libphonenumber-js"
+import parsePhoneNumberFromString, { AsYouType, getCountryCallingCode, type CountryCode } from "libphonenumber-js"
 import { ExpandMoreOutlined } from "@mui/icons-material"
-
-const PRIMARY_COUNTRIES: CountryCode[] = ["CA", "US", "FR"]
-
-const countryNames = new Intl.DisplayNames(["fr"], { type: "region" })
-
-const OTHER_COUNTRIES = getCountries()
-	.filter((c) => !PRIMARY_COUNTRIES.includes(c))
-	.sort((a, b) => countryNames.of(a)!.localeCompare(countryNames.of(b)!, "fr"))
+import { PRIMARY_COUNTRIES, OTHER_COUNTRIES, countryNames, flagOf } from "../../utils/countries"
 
 type Props = {
 	id: string
@@ -19,13 +12,6 @@ type Props = {
 	defaultCountry: CountryCode
 	/** Reçoit l'E.164 si le numéro est valide, "" s'il est vide, sinon le texte tapé (l'API le refusera). */
 	onChange: (value: string) => void
-}
-
-/** "CA" → 🇨🇦 : chaque lettre devient sa « lettre régionale » Unicode. */
-function flagOf(country: string): string {
-	return String.fromCodePoint(
-		...[...country].map((letter) => 0x1f1e6 + letter.charCodeAt(0) - 65),
-	)
 }
 
 /** Garde les chiffres, et le « + » s'il est au début. */
