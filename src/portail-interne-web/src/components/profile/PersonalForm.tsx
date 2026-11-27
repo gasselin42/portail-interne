@@ -5,8 +5,8 @@ import { ErrorBanner } from "../feedback/Banner"
 import { inputClass, labelClass, sectionTitle } from "../../ui/fields"
 import { primaryButton, secondaryButton } from "../../ui/buttons"
 import { PhoneInput } from "../common/PhoneInput"
-import { countryNames, flagOf, OTHER_COUNTRIES, PRIMARY_COUNTRIES } from "../../utils/countries"
 import { ExpandMoreOutlined } from "@mui/icons-material"
+import { CountrySelect } from "../common/CountrySelect"
 
 type PersonalFormProps = {
 	details: PrivateDetails
@@ -180,30 +180,7 @@ export function PersonalForm({ details, siteCountry, onSave, onCancel } : Person
 								>
 									Pays
 								</label>
-								<div className="relative">
-									<select
-										id="country"
-										value={form.country ?? ""}
-										onChange={(e) => update("country", e.target.value === "" ? null : e.target.value as CountryCode)}
-										className={`${inputClass} appearance-none pr-8`}
-									>
-										<option key="no_country" value="">—</option>
-										{PRIMARY_COUNTRIES.map((country) => (
-											<option key={country} value={country}>
-												{flagOf(country)} {countryNames.of(country)}
-											</option>
-										))}
-										<hr />
-										{OTHER_COUNTRIES.map((country) => (
-											<option key={country} value={country}>
-												{flagOf(country)} {countryNames.of(country)}
-											</option>
-										))}
-									</select>
-									<span className="pointer-events-none absolute inset-y-0 right-2 flex items-center">
-										<ExpandMoreOutlined fontSize="small" className="text-slate-500" />
-									</span>
-								</div>
+								<CountrySelect id="country" value={form.country} onChange={(e) => update("country", e)} />
 							</div>
 						</div>
 					</div>

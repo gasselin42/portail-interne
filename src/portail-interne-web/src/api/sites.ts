@@ -18,6 +18,13 @@ export type Site = {
 	teamVisibility: TeamVisibilityId
 }
 
+export type SaveSiteRequest = {
+	name: string
+	timeZoneId: string
+	countryCode: CountryCode
+	mainPhoneNumber: string | null
+}
+
 export const TEAM_VISIBILITY_LABELS: Record<TeamVisibilityId, string> = {
 	[TeamVisibility.Team]: "Mon équipe",
 	[TeamVisibility.Site]: "Tout le site",
@@ -32,10 +39,10 @@ export async function listSites(signal?: AbortSignal): Promise<Site[]> {
 	return (await res.json()) as Site[]
 }
 
-export async function createSite(name: string, timeZoneId: string): Promise<Site> {
+export async function createSite(request: SaveSiteRequest): Promise<Site> {
 	const res = await apiFetch("/api/sites", {
 		method: "POST",
-		body: JSON.stringify({ name, timeZoneId })
+		body: JSON.stringify(request)
 	})
 	if (!res.ok) {
 		throw new Error(await readApiError(res, "Impossible de créer le site"))
@@ -43,10 +50,10 @@ export async function createSite(name: string, timeZoneId: string): Promise<Site
 	return (await res.json()) as Site
 }
 
-export async function updateSite(id: number, name: string, timeZoneId: string): Promise<void> {
+export async function updateSite(id: number, request: SaveSiteRequest): Promise<void> {
 	const res = await apiFetch(`/api/sites/${id}`, {
 		method: "PUT",
-		body: JSON.stringify({ name, timeZoneId })
+		body: JSON.stringify(request)
 	})
 	if (!res.ok) {
 		throw new Error(await readApiError(res, "Impossible de mettre à jour le site"))

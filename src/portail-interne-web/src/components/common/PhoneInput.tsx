@@ -12,6 +12,7 @@ type Props = {
 	defaultCountry: CountryCode
 	/** Reçoit l'E.164 si le numéro est valide, "" s'il est vide, sinon le texte tapé (l'API le refusera). */
 	onChange: (value: string) => void
+	disabled?: boolean
 }
 
 /** Garde les chiffres, et le « + » s'il est au début. */
@@ -25,7 +26,7 @@ function countDigits(text: string): number {
 	return text.replace(/[^\d+]/g, "").length
 }
 
-export function PhoneInput({ id, value, defaultCountry, onChange }: Props) {
+export function PhoneInput({ id, value, defaultCountry, onChange, disabled = false }: Props) {
 	const parseNumber = parsePhoneNumberFromString(value)
 	const [countryCode, setCountryCode] = useState<CountryCode>(parseNumber?.country ?? defaultCountry)
 	const [phoneNumber, setPhoneNumber] = useState(parseNumber?.formatNational() ?? value)
@@ -104,7 +105,7 @@ export function PhoneInput({ id, value, defaultCountry, onChange }: Props) {
 
 	return (
 		<div>
-			<div className="flex gap-2">
+			<fieldset disabled={disabled} className="group flex gap-2 min-w-0">
 				<div className="relative w-24 shrink-0">
 					<select
 						id={`${id}-country`}
@@ -125,10 +126,10 @@ export function PhoneInput({ id, value, defaultCountry, onChange }: Props) {
 							</option>
 						))}
 					</select>
-					<span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm">
+					<span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm group-disabled:opacity-50">
 						{flagOf(countryCode)} +{getCountryCallingCode(countryCode)}
 					</span>
-					<span className="pointer-events-none absolute inset-y-0 right-2 flex items-center">
+					<span className="pointer-events-none absolute inset-y-0 right-2 flex items-center group-disabled:opacity-50">
 						<ExpandMoreOutlined fontSize="small" className="text-slate-500" />
 					</span>
 				</div>
@@ -144,7 +145,7 @@ export function PhoneInput({ id, value, defaultCountry, onChange }: Props) {
 					aria-describedby={error !== null ? `${id}-error` : undefined}
 					className={`${inputClass} min-w-0 flex-1`}
 				/>
-			</div>
+			</fieldset>
 			{error && (
 				<p id={`${id}-error`} className="mt-1 text-xs text-red-600">
 					{error}

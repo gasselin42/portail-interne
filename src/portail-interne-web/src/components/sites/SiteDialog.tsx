@@ -1,9 +1,12 @@
 import { useState, type SubmitEvent } from "react"
-import { createSite, updateSite, type Site } from "../../api/sites"
+import { createSite, updateSite, type SaveSiteRequest, type Site } from "../../api/sites"
 import { inputClass, labelClass } from "../../ui/fields"
 import { Modal } from "../dialogs/Modal"
 import { ErrorBanner } from "../feedback/Banner"
 import { primaryButton, secondaryButton } from "../../ui/buttons"
+import type { CountryCode } from "libphonenumber-js"
+import { CountrySelect } from "../common/CountrySelect"
+import { PhoneInput } from "../common/PhoneInput"
 
 type Props = {
 	open: boolean
@@ -23,16 +26,19 @@ export function SiteDialog({ open, site, onClose, onSaved }: Props) {
 function SiteForm({ site, onSaved, onClose }: { site: Site | null, onClose: () => void, onSaved: () => void }) {
 	const [name, setName] = useState<string>(site?.name ?? "")
 	const [timeZoneId, setTimeZoneId] = useState<string>(site?.timeZoneId ?? "")
+	const [countryCode, setCountryCode] = useState<CountryCode | null>(site?.countryCode ?? null)
+	const [mainPhoneNumber, setMainPhoneNumber] = useState<string>(site?.mainPhoneNumber ?? "")
 	const [busy, setBusy] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 
 	async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
 		e.preventDefault()
 		setError(null)
+		const request: SaveSiteRequest = { name, timeZoneId, countryCode: countryCode!, mainPhoneNumber}
 		try {
 			setBusy(true)
-			if (site === null) await createSite(name, timeZoneId)
-			else await updateSite(site.id, name, timeZoneId)
+			if (site === null) await createSite(request)
+			else await updateSite(site.id, request)
 			onSaved()
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "Impossible d'enregistrer le site.")
@@ -87,6 +93,33 @@ function SiteForm({ site, onSaved, onClose }: { site: Site | null, onClose: () =
 							<datalist id="time-zones">
 								{Intl.supportedValuesOf("timeZone").map((tz) => <option key={tz} value={tz} />)}
 							</datalist>
+						</div>
+					</div>
+					<div className="grid gap-5 sm:grid-cols-2 mt-3">
+						<div>
+							<label
+								htmlFor="country"
+								className={labelClass}
+							>
+								Pays
+							</label>
+							<CountrySelect id="country" value={countryCode} onChange={(c) => setCountryCode(c)} required placeholder="Choisir…" />
+						</div>
+						<div>
+							<label
+								htmlFor="mainPhoneNumber"
+								className={labelClass}
+							>
+								Numéro principal
+							</label>
+							<PhoneInput
+								key={countryCode ?? "CA"}
+								id="mainPhoneNumber"
+								value={mainPhoneNumber}
+								defaultCountry={countryCode ?? "CA"}
+								onChange={(p) => setMainPhoneNumber(p)}
+								disabled={countryCode === null}
+							/>
 						</div>
 					</div>
 				</section>

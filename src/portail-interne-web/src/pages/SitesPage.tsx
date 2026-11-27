@@ -8,6 +8,8 @@ import { PageHeader } from "../components/common/PageHeader"
 import { secondaryButton } from "../ui/buttons"
 import { ErrorBanner } from "../components/feedback/Banner"
 import { SiteDialog } from "../components/sites/SiteDialog"
+import { countryNames, flagOf } from "../utils/countries"
+import { formatPhone } from "../utils/phone"
 
 export function SitesPage() {
 	const [open, setOpen] = useState(false)
@@ -46,9 +48,19 @@ export function SitesPage() {
 									to={`/admin/sites/${site.id}`}
 									className="flex items-center justify-between gap-3 px-5 py-4 hover:bg-slate-50"
 								>
-									<div>
-										<p className="text-sm font-medium text-slate-900">{site.name}</p>
-										<p className="text-xs text-slate-500">{site.timeZoneId}</p>
+									<div className="flex items-center gap-4">
+										<span className="text-xl" title={countryNames.of(site.countryCode)} aria-hidden="true">
+											{flagOf(site.countryCode)}
+										</span>
+										<div>
+											<p className="text-sm font-medium text-slate-900">{site.name}</p>
+											<p className="text-xs text-slate-500">{site.timeZoneId}</p>
+										</div>
+										{site.mainPhoneNumber && (
+											<p className="text-sm text-slate-600">
+												{formatPhone(site.mainPhoneNumber, me!.siteCountryCode)}
+											</p>
+										)}
 									</div>
 									<p className="text-xs text-slate-600">
 										Visibilité : {TEAM_VISIBILITY_LABELS[site.teamVisibility]}
