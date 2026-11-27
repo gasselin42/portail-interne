@@ -41,7 +41,7 @@ export function ApprovalsPage() {
 			<section
 				ref={contentRef}
 				tabIndex={-1}
-				className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50 outline-none"
+				className="overflow-hidden rounded-2xl border border-edge bg-white shadow-sm shadow-slate-200/50 outline-none"
 			>
 				{error ? (
 					<div className="p-4">
@@ -55,7 +55,7 @@ export function ApprovalsPage() {
 					<div className="overflow-x-auto">
 						<table className="w-full min-w-200 table-fixed border-collapse text-left">
 							<thead>
-								<tr className="border-b border-slate-200 bg-slate-50/80">
+								<tr className="border-b border-divider bg-slate-50/80">
 									<th className="w-[20%] px-5 py-3.5 text-xs font-semibold tracking-wide text-slate-500 uppercase">
 										Employé
 									</th>
@@ -77,7 +77,7 @@ export function ApprovalsPage() {
 								{items.map((item) => (
 									<tr
 										key={item.key}
-										className="border-b border-slate-100 transition last:border-b-0 hover:bg-slate-50/70"
+										className="border-b border-divider transition last:border-b-0 hover:bg-slate-50/70"
 									>
 										<td className="px-5 py-3.5 text-sm font-medium text-slate-900">
 											{item.employeeName}

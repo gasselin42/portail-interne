@@ -61,7 +61,7 @@ export function AppLayout() {
 		<UnreadCountProvider>
 			<div className="flex min-h-screen bg-linear-to-b from-slate-50 via-slate-50 to-white">
 				<aside
-					className={`sticky top-0 hidden h-screen shrink-0 flex-col lg:flex ${collapsed ? "w-20" : "w-64"} overflow-hidden border-r border-slate-200 bg-white transition-[width] duration-200`}
+					className={`sticky top-0 hidden h-screen shrink-0 flex-col lg:flex ${collapsed ? "w-20" : "w-64"} overflow-hidden border-r border-edge bg-white transition-[width] duration-200`}
 				>
 					<div className="min-h-0 flex-1">
 						<SidebarContent collapsed={collapsed} onOpenDialog={setOpenDialog} />
@@ -78,7 +78,7 @@ export function AppLayout() {
 					</button>
 				</aside>
 				<div className="flex min-w-0 flex-1 flex-col">
-					<header className="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
+					<header className="sticky top-0 z-30 flex items-center gap-3 border-b border-edge bg-white px-4 py-3 lg:hidden">
 						<button
 							type="button"
 							onClick={() => setMobileOpen(true)}

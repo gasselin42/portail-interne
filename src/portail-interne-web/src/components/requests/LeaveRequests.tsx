@@ -93,7 +93,7 @@ export function LeaveRequests({ newOpen, onNewClose }: Props) {
 
 			<LeaveBalanceCard refreshKey={balanceKey} />
 
-			<section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50">
+			<section className="overflow-hidden rounded-2xl border border-edge bg-white shadow-sm shadow-slate-200/50">
 				{loading ? (
 					<p className="px-6 py-12 text-center text-sm text-slate-500">Chargement des congés...</p>
 				) : leaves.length === 0 ? (
@@ -106,7 +106,7 @@ export function LeaveRequests({ newOpen, onNewClose }: Props) {
 					<div className="overflow-x-auto">
 						<table className="w-full min-w-200 table-fixed border-collapse text-left">
 							<thead>
-								<tr className="border-b border-slate-200 bg-slate-50/80">
+								<tr className="border-b border-divider bg-slate-50/80">
 									<th className="w-[15%] px-5 py-3.5 text-xs font-semibold tracking-wide text-slate-500 uppercase">
 										Début
 									</th>
@@ -131,7 +131,7 @@ export function LeaveRequests({ newOpen, onNewClose }: Props) {
 								{leaves.map((leave) => (
 									<tr
 										key={leave.id}
-										className="border-b border-slate-100 transition last:border-b-0 hover:bg-slate-50/70"
+										className="border-b border-divider transition last:border-b-0 hover:bg-slate-50/70"
 									>
 										<td className="px-5 py-3.5 text-sm font-semibold text-slate-700">
 											<DateText value={leave.startDate} />

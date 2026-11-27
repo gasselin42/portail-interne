@@ -20,7 +20,7 @@ export function LeaveBalanceCard({ refreshKey }: Props) {
 	)
 
 	return (
-		<section aria-labelledby="balance-title" className="mb-6 rounded-xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm shadow-slate-200/50">
+		<section aria-labelledby="balance-title" className="mb-6 rounded-xl border border-edge bg-white px-5 py-4 shadow-sm shadow-slate-200/50">
 			{error ? (
 				<ErrorBanner message={error} onRetry={retry} />
 			) : (

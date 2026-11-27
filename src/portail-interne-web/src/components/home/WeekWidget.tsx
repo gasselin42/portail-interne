@@ -48,6 +48,7 @@ export function WeekWidget() {
 					today={today}
 					density={preferences?.calendarDensity}
 					onOpenMeeting={handleOpenMeeting}
+					embedded
 				/>
 			) : (
 				<DayView
@@ -57,6 +58,7 @@ export function WeekWidget() {
 					range={preferences?.calendarHourRange ?? CalendarHourRange.WorkHours}
 					density={preferences?.calendarDensity}
 					onOpenMeeting={handleOpenMeeting}
+					embedded
 				/>
 			)}
 		</Widget>

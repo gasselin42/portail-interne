@@ -26,7 +26,7 @@ export function HolidaysSection({ siteId }: { siteId: number }) {
 	const [deleteError, setDeleteError] = useState<string | null>(null)
 
 	return (
-		<section className="mt-8 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50">
+		<section className="mt-8 overflow-hidden rounded-2xl border border-edge bg-white shadow-sm shadow-slate-200/50">
 			<div className=" px-4 py-3">
 				<div className="items-center flex flex-row justify-between">
 					<h2 className={sectionTitle}>Jours fériés</h2>
@@ -78,7 +78,7 @@ export function HolidaysSection({ siteId }: { siteId: number }) {
 						{holidays.map((holiday) => (
 							<li
 								key={holiday.id}
-								className="flex items-center justify-between gap-3 border-b border-slate-100 py-3 last:border-0"
+								className="flex items-center justify-between gap-3 border-b border-divider py-3 last:border-0"
 							>
 								<div>
 									<p className="text-sm font-medium text-slate-900">{holiday.name}</p>

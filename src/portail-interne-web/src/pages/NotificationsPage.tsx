@@ -71,7 +71,7 @@ export function NotificationsPage() {
 				</div>
 			)}
 
-			<section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50">
+			<section className="overflow-hidden rounded-2xl border border-edge bg-white shadow-sm shadow-slate-200/50">
 				{error ? (
 					<div className="p-4">
 						<ErrorBanner message={error} onRetry={retry} />
@@ -81,7 +81,7 @@ export function NotificationsPage() {
 				) : data && data.items.length === 0 ? (
 					<p className="px-6 py-12 text-center text-sm text-slate-500">Aucune notification.</p>
 				) : data && (
-					<ul className="divide-y divide-slate-200">
+					<ul className="divide-y divide-divider">
 						{data.items.map((n) => (
 							<li key={n.id}>
 								<NotificationEntry notification={n} now={now} onOpen={handleOpen} />

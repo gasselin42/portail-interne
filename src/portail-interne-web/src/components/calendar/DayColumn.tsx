@@ -30,7 +30,7 @@ export function DayColumn({ day, startHour, pastPx, showNow, meetings, density, 
 	const Block = onOpenMeeting ? "button" : "div"
 
 	return (
-		<div className={`relative border-l border-slate-100 ${day.source === DaySource.NonDefini ? "bg-slate-100" : "bg-slate-50/60"} ${day.startTime === null ? hatched : ""}`}>
+		<div className={`relative border-l border-divider ${day.source === DaySource.NonDefini ? "bg-slate-100" : "bg-slate-50/60"} ${day.startTime === null ? hatched : ""}`}>
 			{label && <p className="sticky top-2 px-2 text-center text-xs font-medium text-slate-500">{label}</p>}
 			{day.startTime && day.endTime &&
 				<div 

@@ -55,12 +55,12 @@ export function TimeGrid({ days, range, density, meetings, onOpenMeeting }: Prop
 	}, [periodKey, target, followNow])
 
 	return (
-		<div ref={scrollRef} className="max-h-[30rem] overflow-y-auto border-t border-slate-200/80">
+		<div ref={scrollRef} className="max-h-[30rem] overflow-y-auto border-t border-divider">
 			<div className="relative pl-14" style={{ height: total }}>
 				{Array.from({ length: end - start }, (_, i) => start + i).map((h) => (
 					<Fragment key={h}>
 						{h !== start && <span className="absolute left-0 w-14 -translate-y-1/2 pr-2 text-right text-xs text-slate-400" style={{ top: (h - start) * hourHeight }}>{h} h</span>}
-						<div className="absolute left-14 right-0 border-t border-slate-200/60 pointer-events-none z-10" style={{ top: (h - start) * hourHeight }} />
+						<div className="absolute left-14 right-0 border-t border-divider pointer-events-none z-10" style={{ top: (h - start) * hourHeight }} />
 					</Fragment>
 				))}
 				<div className="relative grid h-full" style={{ gridTemplateColumns: `repeat(${days.length}, 1fr)`}}>

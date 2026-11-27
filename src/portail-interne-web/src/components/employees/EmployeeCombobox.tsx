@@ -100,7 +100,7 @@ export function EmployeeCombobox({
 							</button>
 						)}
 					</div>
-					<ComboboxOptions anchor="bottom start" className="w-(--input-width) [--anchor-gap:4px] [--anchor-max-height:18rem] rounded-lg border border-slate-200 bg-white p-1 shadow-lg overflow-y-auto z-50 empty:invisible">
+					<ComboboxOptions anchor="bottom start" className="w-(--input-width) [--anchor-gap:4px] [--anchor-max-height:18rem] rounded-lg border border-edge bg-white p-1 shadow-lg overflow-y-auto z-50 empty:invisible">
 						{loading && results.length === 0 && (
 							<div role="status" className="px-2 py-2 text-sm text-slate-500">
 								Recherche…
@@ -135,7 +135,7 @@ export function EmployeeCombobox({
 							))}
 
 						{hasMore && !error && (
-							<div role="status" className="px-2 py-2 mt-1 border-t border-slate-100 text-xs text-slate-500">
+							<div role="status" className="px-2 py-2 mt-1 border-t border-divider text-xs text-slate-500">
 								Affine ta recherche pour voir plus de résultats.
 							</div>
 						)}

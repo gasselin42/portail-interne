@@ -71,7 +71,7 @@ export function AnnuairePage() {
 			</SearchBar>
 
 
-			<section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50">
+			<section className="overflow-hidden rounded-2xl border border-edge bg-white shadow-sm shadow-slate-200/50">
 				{employeesError ? (
 					<div className="p-4">
 						<ErrorBanner message={employeesError} onRetry={employeesRetry} />
@@ -91,7 +91,7 @@ export function AnnuairePage() {
 					<div className="overflow-x-auto">
 						<table className="w-full min-w-180 border-collapse text-left table-fixed">
 							<thead>
-								<tr className="border-b border-slate-200 bg-slate-50/80">
+								<tr className="border-b border-divider bg-slate-50/80">
 									<th className="w-[24%] px-5 py-3.5 text-sm font-semibold tracking-wide text-slate-500 uppercase">
 										Employé
 									</th>
@@ -114,7 +114,7 @@ export function AnnuairePage() {
 								{employees.map((employee) => (
 									<tr
 										key={employee.id}
-										className="border-b border-slate-100 transition last:border-b-0 hover:bg-slate-50/70"
+										className="border-b border-divider transition last:border-b-0 hover:bg-slate-50/70"
 									>
 										<td className="px-5 py-3.5 text-sm">
 											<span className="font-semibold text-slate-900">{employee.firstName} {employee.lastName}</span>

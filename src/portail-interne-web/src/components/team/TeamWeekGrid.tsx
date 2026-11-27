@@ -9,11 +9,11 @@ export function TeamWeekGrid({ days, members }: { days: string[], members: TeamM
 	const { me } = useSession()
 
 	return (
-		<div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50">
+		<div className="overflow-hidden rounded-xl border border-edge bg-white shadow-sm shadow-slate-200/50">
 			<div className="overflow-x-auto">
 				<table className="min-w-200 table-fixed w-full">
 					<thead>
-						<tr className="border-b border-slate-200 bg-slate-50/80">
+						<tr className="border-b border-divider bg-slate-50/80">
 							<th className="w-56 px-4 py-3.5 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase">Employé</th>
 							{days.map((day) => (
 								<th
@@ -33,14 +33,14 @@ export function TeamWeekGrid({ days, members }: { days: string[], members: TeamM
 					</thead>
 					<tbody>
 						{members.map((m) => (
-							<tr key={m.employeeId} className={`${m.employeeId === me?.employeeId ? "bg-sky-100/40" : ""} border-b border-slate-100 last:border-0`}>
+							<tr key={m.employeeId} className={`${m.employeeId === me?.employeeId ? "bg-sky-100/40" : ""} border-b border-divider last:border-0`}>
 								<th scope="row" className="text-left font-normal px-4 py-3">
 									<TeamMemberLabel member={m} />
 								</th>
 								{days.map((day) => {
 									const weekDay = m.days.find((d) => d.date === day)
 									return (
-										<td key={day} className={`px-3 py-3 border-l border-slate-100 ${day === today ? "bg-sky-100/40" : ""}`}>
+										<td key={day} className={`px-3 py-3 border-l border-divider ${day === today ? "bg-sky-100/40" : ""}`}>
 											{weekDay && <TeamDayCell day={weekDay} />}
 										</td>
 									)

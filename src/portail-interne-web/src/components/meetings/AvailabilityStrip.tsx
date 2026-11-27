@@ -112,7 +112,7 @@ export function AvailabilityStrip({ date, people, start, end, onPick }: Props) {
 										onClick={(e) => onPick(minutesAt(e))}
 										onMouseMove={(e) => setHover(minutesAt(e))}
 										onMouseLeave={() => setHover(null)}
-										className={`relative overflow-hidden h-7 rounded-md bg-slate-200 border border-slate-300 cursor-pointer ${loading ? "animate-pulse" : ""}`}
+										className={`relative overflow-hidden h-7 rounded-md bg-slate-200 border border-edge cursor-pointer ${loading ? "animate-pulse" : ""}`}
 									>
 										{workBlocks.map((w) => (
 											<div key={w.from} className="absolute inset-y-0 bg-white" style={{ left: `${percent(w.from)}%`, width: `${percent(w.to) - percent(w.from)}%` }} />
@@ -139,7 +139,7 @@ export function AvailabilityStrip({ date, people, start, end, onPick }: Props) {
 							</span>
 						))}
 						<span className="flex items-center gap-1.5">
-							<span className="inline-block size-3 rounded-sm bg-slate-200 border border-slate-300" />
+							<span className="inline-block size-3 rounded-sm bg-slate-200 border border-edge" />
 							Hors horaire
 						</span>
 					</div>

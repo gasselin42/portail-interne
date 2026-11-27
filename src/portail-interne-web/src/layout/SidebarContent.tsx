@@ -68,7 +68,7 @@ export function SidebarContent({ collapsed, onNavigate, onOpenDialog }: Props) {
 			</nav>
 
 			{/* 3. Bloc utilisateur */}
-			<div className="border-t border-slate-200 px-3 py-4">
+			<div className="border-t border-divider px-3 py-4">
 				{me && (
 					<div className={`flex items-center gap-3 px-3 ${collapsed ? "justify-center" : ""}`}>
 						<Avatar firstName={me.firstName} lastName={me.lastName} size="md" />

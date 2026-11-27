@@ -40,7 +40,7 @@ type DetailProps = {
 const TAG = "rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
 
 const RESPONSE_BUTTON = `inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`
-const RESPONSE_IDLE = "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+const RESPONSE_IDLE = "border-edge bg-white text-slate-700 hover:bg-slate-50"
 const RESPONSE_ACCEPTED = "border-emerald-600 bg-emerald-50 text-emerald-800"
 const RESPONSE_DECLINED = "border-red-600 bg-red-50 text-red-800"
 

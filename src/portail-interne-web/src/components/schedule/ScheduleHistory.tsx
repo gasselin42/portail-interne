@@ -23,7 +23,7 @@ export function ScheduleHistory({ schedules, excludeId }: Props) {
 	return (
 		<div>
 			<h2 className={sectionTitle}>Historique</h2>
-			<ul className="mt-2 divide-y divide-slate-100">
+			<ul className="mt-2 divide-y divide-divider">
 				{schedules.map((schedule, i) => {
 					if (schedule.id === excludeId) return null
 					

@@ -33,7 +33,7 @@ export function MonthView({ days, leaves, meetings, today, date, compact, onSele
 	}
 
 	const weekdayHeader = (align: string) => (
-		<ol aria-hidden="true" className="grid grid-cols-7 border-b border-slate-200/80">
+		<ol aria-hidden="true" className="grid grid-cols-7 border-b border-divider">
 			{weeks[0].map((day) => (
 				<li key={day} className={`py-2 text-sm ${align}`}>
 					{formatShortWeekday(day)}
@@ -50,7 +50,7 @@ export function MonthView({ days, leaves, meetings, today, date, compact, onSele
 		}
 
 		return (
-			<div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50">
+			<div className="overflow-hidden rounded-xl border border-edge bg-white shadow-sm shadow-slate-200/50">
 				{weekdayHeader("text-center")}
 				<div className="grid grid-cols-7">
 					{days.map((day) => {
@@ -100,7 +100,7 @@ export function MonthView({ days, leaves, meetings, today, date, compact, onSele
 	}
 
 	return (
-		<div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50">
+		<div className="overflow-hidden rounded-xl border border-edge bg-white shadow-sm shadow-slate-200/50">
 			{/* 1. En-têtes : 7 colonnes, un par jour */}
 			{weekdayHeader("px-3")}
 
@@ -110,7 +110,7 @@ export function MonthView({ days, leaves, meetings, today, date, compact, onSele
 					const segments = segmentsFor(leaves, week)
 
 					return (
-						<li key={week[0]} className="min-h-24 border-b border-b-slate-200 last:border-b-0">
+						<li key={week[0]} className="min-h-24 border-b border-b-divider last:border-b-0">
 							<div className="grid grid-cols-7">
 								{week.map((day) => (
 									<button

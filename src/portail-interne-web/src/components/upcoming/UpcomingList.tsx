@@ -30,7 +30,7 @@ export function UpcomingList({ limit = 3 }: { limit?: number }) {
 					<p className="text-sm text-slate-500">Rien de prévu.</p>
 				</div>
 			) : (
-				<ul className="divide-y divide-slate-100">
+				<ul className="divide-y divide-divider">
 					{items.map((item) => (
 						<li
 							key={`${item.kind}-${item.kind === "absence" ? item.absence.id : item.leave.id}`}

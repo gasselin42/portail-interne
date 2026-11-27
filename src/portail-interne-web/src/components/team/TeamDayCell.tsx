@@ -43,7 +43,7 @@ export function TeamDayCell({ day }: { day: EffectiveDay}) {
 				</p>
 			))}
 			{day.pendingAdjustment && day.pendingAdjustment.startTime && day.pendingAdjustment.endTime &&
-				<p className="mt-1 text-xs text-slate-500 rounded border border-dashed border-slate-200 px-1">
+				<p className="mt-1 text-xs text-slate-500 rounded border border-dashed border-divider px-1">
 					Demandé · {formatTime(day.pendingAdjustment.startTime)} – {formatTime(day.pendingAdjustment.endTime)}
 				</p>
 			}

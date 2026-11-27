@@ -259,7 +259,7 @@ export function CreateEmployeePage() {
 				{erreur && <ErrorBanner message={erreur} dismissible onDismiss={() => setErreur(null)} />}
 			</div>
 
-			<section className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm shadow-slate-200/50">
+			<section className="overflow-hidden rounded-2xl border border-edge bg-white p-6 shadow-sm shadow-slate-200/50">
 				<form noValidate onSubmit={handleSubmit} className="space-y-5">
 					<p className="text-sm text-slate-500">
 						Les champs marqués d’un <span className="text-red-600">*</span> sont obligatoires.
@@ -288,7 +288,7 @@ export function CreateEmployeePage() {
 										accept="image/jpeg,image/png,image/webp"
 										onChange={(e) => handlePhoto(e.target.files?.[0])}
 										aria-describedby={photoError ? "photo-hint photo-error" : "photo-hint"}
-										className={`block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border file:border-slate-200 file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-slate-700 file:cursor-pointer file:shadow-sm file:transition hover:file:bg-slate-100 ${focusRing}`}
+										className={`block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border file:border-edge file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-slate-700 file:cursor-pointer file:shadow-sm file:transition hover:file:bg-slate-100 ${focusRing}`}
 									/>
 									{photo && (
 										<button
@@ -539,7 +539,7 @@ export function CreateEmployeePage() {
 								<label htmlFor="workPhone" className={labelClass}>
 									Téléphone professionnel
 								</label>
-								<PhoneInput id="workPhone" key={`${workPhoneCountry}-${originalSiteId ?? "nouveau"}`}value={workPhone} defaultCountry={workPhoneCountry} onChange={setWorkPhone} />
+								<PhoneInput id="workPhone" key={`${workPhoneCountry}-${originalSiteId ?? "nouveau"}`} value={workPhone} defaultCountry={workPhoneCountry} onChange={setWorkPhone} />
 							</div>
 							<div>
 								<label htmlFor="phoneExtension" className={labelClass}>

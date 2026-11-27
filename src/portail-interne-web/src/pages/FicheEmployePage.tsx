@@ -73,7 +73,7 @@ export function FicheEmployePage() {
 				</div>
 			) : (
 				employee && (
-					<section className="mt-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm shadow-slate-200/50">
+					<section className="mt-6 overflow-hidden rounded-2xl border border-edge bg-white p-6 shadow-sm shadow-slate-200/50">
 						{/* Rangée du haut : photo, nom, action */}
 						<div className="flex flex-wrap items-center gap-5">
 							<EmployeePhoto

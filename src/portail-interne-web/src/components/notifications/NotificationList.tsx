@@ -35,7 +35,7 @@ export function NotificationList({limit, onNavigate}: Props) {
 				<p className="px-6 py-12 text-center text-sm text-slate-500">Aucune notification.</p>
 			) : data && (
 				<>
-					<ul className="divide-y divide-slate-200">
+					<ul className="divide-y divide-divider">
 						{data.items.map((n) => (
 							<li key={n.id}>
 								<NotificationEntry notification={n} now={now} onOpen={() => handleOpen(n)} />

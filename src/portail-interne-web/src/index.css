@@ -8,6 +8,33 @@
 	--leave-pending-unpaid: var(--color-violet-200);
 }
 
+/*
+ * Couleurs des lignes, réglées selon l'écran (classes border-edge, border-divider, divide-divider) :
+ * - edge : contours des cartes, panneaux, champs et boutons secondaires ;
+ * - divider : séparateurs intérieurs (lignes de tableau, en-têtes, filets entre sections).
+ * Par défaut (écran standard, 1 pixel physique par pixel CSS) : assez foncées pour rester visibles.
+ * Écran haute densité (Retina) : une ligne y est deux fois plus épaisse, on l'éclaircit.
+ * « Augmenter le contraste » du système : plus foncées.
+ */
+@theme {
+	--color-edge: var(--color-slate-300);
+	--color-divider: var(--color-slate-200);
+}
+
+@media (min-resolution: 2dppx) {
+	:root {
+		--color-edge: var(--color-slate-200);
+		--color-divider: var(--color-slate-100);
+	}
+}
+
+@media (prefers-contrast: more) {
+	:root {
+		--color-edge: var(--color-slate-400);
+		--color-divider: var(--color-slate-300);
+	}
+}
+
 @layer base {
 	button:not(:disabled),
 	[role="button"]:not(:disabled) {

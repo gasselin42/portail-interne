@@ -16,14 +16,16 @@ type Props = {
 	range?: CalendarHourRangeId
 	density?: CalendarDensityId
 	onOpenMeeting?: (id: number) => void
+	/** Dans une carte (un widget) : sans bordure ni ombre, pour éviter la double bordure. */
+	embedded?: boolean
 }
 
-export function WeekView({ days, segments, today, effectiveDays, meetings, range, density = CalendarDensity.Normal, onOpenMeeting }: Props) {
+export function WeekView({ days, segments, today, effectiveDays, meetings, range, density = CalendarDensity.Normal, onOpenMeeting, embedded = false }: Props) {
 	return (
-		<div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50">
+		<div className={`overflow-hidden bg-white ${embedded ? "border-t border-divider" : "rounded-xl border border-edge shadow-sm shadow-slate-200/50"}`}>
 			{/* 1. En-têtes : 7 colonnes, un par jour */}
 			<header className={effectiveDays ? "pl-14" : ""}>
-				<ol className="grid grid-cols-7 border-b border-slate-200/80">
+				<ol className="grid grid-cols-7 border-b border-divider">
 					{days.map((day) => {
 						const effective = effectiveDays?.find((d) => d.date === day)
 						const note = effective ? dayNote(effective) : null

@@ -47,7 +47,7 @@ export function TemporaryPasswordDialog({
 			title={title}
 			description={`Transmets ce mot de passe temporaire à ${employeeName}. Copie-le maintenant : il ne sera plus affiché.`}
 		>
-			<p className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-center font-mono text-lg tracking-wide text-slate-900 select-all">
+			<p className="mt-4 rounded-lg border border-edge bg-slate-50 px-4 py-3 text-center font-mono text-lg tracking-wide text-slate-900 select-all">
 				{password}
 			</p>
 			{copyFailed && (

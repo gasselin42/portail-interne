@@ -15,7 +15,7 @@ export function ScheduleEditor({ value, onChange }: Props) {
 		onChange(value.map((row, i) => (i === index ? { ...row, ...patch } : row)))
 	}
 	return (
-		<section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm shadow-slate-200/50">
+		<section className="rounded-2xl border border-edge bg-white p-6 shadow-sm shadow-slate-200/50">
 			<table className="w-full text-sm">
 				<thead>
 					<tr>
@@ -88,7 +88,7 @@ export function ScheduleEditor({ value, onChange }: Props) {
 					})}
 				</tbody>
 			</table>
-			<p className="mt-4 border-t border-slate-200 pt-4 text-sm text-slate-600">
+			<p className="mt-4 border-t border-divider pt-4 text-sm text-slate-600">
 				Total : <strong className="text-slate-900">{formatDuration(weeklyMinutes(value))}</strong> par semaine
 			</p>
 		</section>
