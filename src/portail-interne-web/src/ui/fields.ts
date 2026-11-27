@@ -9,3 +9,5 @@ export const inputClass = `${fieldBase} px-3`
 export const sectionTitle = "text-xs font-semibold uppercase tracking-wide text-slate-500"
 
 export const dlClass = "grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm"
+
+export const sectionClass = "overflow-hidden rounded-2xl border border-edge bg-white p-6 shadow-sm shadow-slate-200/50"

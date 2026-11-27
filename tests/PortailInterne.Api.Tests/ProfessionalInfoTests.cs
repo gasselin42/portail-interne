@@ -32,6 +32,9 @@ public class ProfessionalInfoTests
 		var adminCard = await alex.GetFromJsonAsync<JsonElement>($"/api/admin/employees/{team.Sam.Id}");
 		var me = await sam.GetFromJsonAsync<JsonElement>("/api/auth/me");
 
+		foreach (var json in new[] { directory.EnumerateArray().Single(), card, adminCard })
+			Assert.Equal("CA", json.GetProperty("siteCountryCode").GetString());
+
 		foreach (var json in new[] { directory.EnumerateArray().Single(), card, adminCard, me })
 		{
 			Assert.Equal("Sammy", json.GetProperty("preferredName").GetString());

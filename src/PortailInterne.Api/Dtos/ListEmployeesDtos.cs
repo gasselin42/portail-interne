@@ -16,6 +16,7 @@ public class EmployeeListItemResponse
     public string? WorkPhone { get; set; }
 	public string? PhoneExtension { get; set; }
 	public string? SiteMainPhoneNumber { get; set; }
+	public string SiteCountryCode { get; set; } = string.Empty;
     public string? PhotoUrl { get; set; }
 	public DateOnly HireDate { get; set; }
 	public List<string> Languages { get; set; } = [];

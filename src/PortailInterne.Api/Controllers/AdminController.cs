@@ -177,6 +177,7 @@ public class AdminController(AppDbContext db, PasswordService passwords, PhotoSt
             WorkPhone = employee.WorkPhone,
 			PhoneExtension = employee.PhoneExtension,
 			SiteMainPhoneNumber = employee.Site.MainPhoneNumber,
+			SiteCountryCode = employee.Site.CountryCode,
             ManagerId = employee.ManagerId,
 			ManagerFirstName = manager?.FirstName,
 			ManagerLastName = manager?.LastName,

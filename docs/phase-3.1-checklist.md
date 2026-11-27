@@ -54,8 +54,8 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
   - [x] Téléphone pro (`WorkPhone`, ligne directe ou cellulaire pro) affiché à part avec son propre lien `tel:`, s’il existe
   - [x] Numéro du site + poste affiché seulement si l’employé a un poste
 - [x] 10. Page **Mon profil** (menu du compte) : ma fiche en lecture ; en modification, mon prénom d’usage, mes langues, mes coordonnées personnelles, mon adresse, mon anniversaire (case « Afficher à mes collègues ») et mes contacts d’urgence
-- [ ] 11. Formulaire employé / fiche (Admin du site) : poste, téléphone pro, section « Coordonnées personnelles » repliée par défaut
-- [ ] 12. Fiche vue par le manager : bloc « Contacts d’urgence » ; rien de personnel pour les collègues
+- [x] 11. Formulaire employé / fiche (Admin du site) : poste, téléphone pro, section « Coordonnées personnelles » repliée par défaut
+- [x] 12. Fiche vue par le manager : bloc « Contacts d’urgence » ; rien de personnel pour les collègues
 - [ ] 13. Écran Sites : champ numéro principal
 - [ ] 14. Nom affiché partout (une seule fonction) : prénom d’usage s’il existe ; initiales de l’avatar comprises
 - [ ] 15. Fiche : langues, local, « Depuis le 3 mars 2024 (2 ans) »

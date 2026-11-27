@@ -66,6 +66,7 @@ public class EmployeesController : ControllerBase
                 WorkPhone = e.WorkPhone,
 				PhoneExtension = e.PhoneExtension,
 				SiteMainPhoneNumber = e.Site.MainPhoneNumber,
+				SiteCountryCode = e.Site.CountryCode,
                 PhotoUrl = e.PhotoFileName == null ? null : PhotoStorage.UrlFor(e.PhotoFileName),
 				HireDate = e.HireDate,
 				Languages = e.Languages.Select(l => l.LanguageCode).Order().ToList()
@@ -97,6 +98,7 @@ public class EmployeesController : ControllerBase
             WorkPhone = employee.WorkPhone,
 			PhoneExtension = employee.PhoneExtension,
 			SiteMainPhoneNumber = employee.Site.MainPhoneNumber,
+			SiteCountryCode = employee.Site.CountryCode,
             ManagerId = employee.ManagerId,
 			CanManage = await _scope.CanManageAsync(employee),
             PhotoUrl = employee.PhotoFileName == null

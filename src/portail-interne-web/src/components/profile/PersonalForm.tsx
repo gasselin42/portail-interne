@@ -210,7 +210,7 @@ export function PersonalForm({ details, siteCountry, onSave, onCancel } : Person
 
 					<div className="mt-6">
 						<h4 className={sectionTitle}>Anniversaire</h4>
-						<div className="grid sm:grid-cols-3 mt-2 gap-2 sm:items-end">
+						<div className="grid sm:grid-cols-[1fr_1fr_auto] mt-2 gap-2 sm:items-end">
 							<div>
 								<label
 									htmlFor="month"
@@ -268,7 +268,7 @@ export function PersonalForm({ details, siteCountry, onSave, onCancel } : Person
 									</span>
 								</div>
 							</div>
-							<label className="flex items-center gap-2 font-normal text-sm text-slate-900 sm:py-3">
+							<label className="flex items-center gap-2 font-normal text-sm text-slate-900 sm:py-3 whitespace-nowrap">
 								<input
 									type="checkbox"
 									checked={form.showBirthday && form.birthDay !== null && form.birthMonth !== null}
@@ -276,7 +276,7 @@ export function PersonalForm({ details, siteCountry, onSave, onCancel } : Person
 									onChange={(e) => update("showBirthday", e.target.checked)}
 									className="size-4 accent-sky-600 shrink-0"
 								/>
-								Afficher à mes collègues
+								Visible par les collègues
 							</label>
 						</div>
 					</div>

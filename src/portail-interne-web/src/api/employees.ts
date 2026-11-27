@@ -10,6 +10,7 @@ export type EmployeeListItem = {
 	email: string
 	siteName: string
 	siteMainPhoneNumber: string | null
+	siteCountryCode: CountryCode
 	jobTitle: string
 	departement: DepartementId
 	officeLocation: string | null
@@ -64,6 +65,20 @@ export type PrivateDetails = {
 	birthMonth: number | null
 	birthDay: number | null
 	showBirthday: boolean
+}
+
+export const EMPTY_DETAILS: PrivateDetails = {
+	personalMobilePhone: null,
+	personalEmail: null,
+	addressLine1: null,
+	addressLine2: null,
+	city: null,
+	region: null,
+	postalCode: null,
+	country: null,
+	birthMonth: null,
+	birthDay: null,
+	showBirthday: false
 }
 
 export type EmergencyContactResponse = EmergencyContactRequest & {
@@ -141,8 +156,11 @@ export async function lookupEmployees(
 	return (await res.json()) as EmployeeLookupResult
 }
 
-export async function getPrivateInfo(id: number, signal?: AbortSignal): Promise<PrivateInfo> {
+export async function getPrivateInfo(id: number, signal?: AbortSignal): Promise<PrivateInfo | null> {
 	const res = await apiFetch(`/api/employees/${id}/private`, { signal })
+
+	if (res.status === 404)
+		return null
 
 	if (!res.ok) {
 		throw new Error(await readApiError(res, "Impossible de charger les détails privés de l'employé"))
@@ -159,5 +177,15 @@ export async function updateProfile(id: number, request: UpdateProfileRequest) {
 
 	if (!res.ok) {
 		throw new Error(await readApiError(res, "Impossible de mettre à jour les détails de l'employé"))
+	}
+}
+
+export function buildProfileRequest(current: { preferredName: string | null; languages: string[]; privateInfo: PrivateInfo }, changes: Partial<UpdateProfileRequest>): UpdateProfileRequest {
+	return {
+		preferredName: current.preferredName,
+		languages: current.languages,
+		details: current.privateInfo.details ?? EMPTY_DETAILS,
+		emergencyContacts: current.privateInfo.emergencyContacts.map(({ name, relationship, phoneNumber }) => ({ name, relationship, phoneNumber })),
+		...changes
 	}
 }
