@@ -2,7 +2,7 @@ import { useState, useRef } from "react"
 import { Link } from "react-router-dom"
 import { useAsync } from "../../hooks/useAsync"
 import { ErrorBanner } from "../feedback/Banner"
-import { Widget } from "./Widget"
+import { Widget, WidgetMessage } from "./Widget"
 import { textLink } from "../../ui/buttons"
 import { useApprovalReview } from "../../hooks/useApprovalReview"
 import { ApprovalButtons } from "../approvals/ApprovalButtons"
@@ -38,7 +38,7 @@ export function PendingApprovalsWidget() {
 
 	return (
 		<Widget title="À approuver" link={{ to: "/approvals", label: "Ouvrir la file" }}>
-			<div ref={contentRef} tabIndex={-1} className="outline-none">
+			<div ref={contentRef} tabIndex={-1} className="flex flex-1 flex-col outline-none">
 				{review.error && (
 					<ErrorBanner message={review.error} dismissible onDismiss={review.dismissError} />
 				)}
@@ -46,11 +46,9 @@ export function PendingApprovalsWidget() {
 				{error ? (
 					<ErrorBanner message={error} onRetry={retry} />
 				) : loading ? (
-					<p role="status" className="text-center text-sm text-slate-500">
-						Chargement…
-					</p>
+					<WidgetMessage role="status" message="Chargement…" />
 				) : pending.length === 0 ? (
-					<p className="py-2 text-center text-sm text-slate-500">Aucune demande en attente ✓</p>
+					<WidgetMessage message="Aucune demande en attente ✓" />
 				) : (
 					<>
 						<ul>

@@ -44,13 +44,18 @@ public class ProfileService
 
 		if (address.Any(f => f is not null))
 		{
-			var missing = new (string? Value, string Label)[] { (line1, "adresse"), (city, "ville"), (country, "pays") }
-				.Where(f => f.Value is null)
-				.Select(f => f.Label)
-				.ToList();
+			// Code postal : seulement là où il existe à coup sûr. Province / état : seulement au Canada et aux États-Unis.
+			var required = new List<(string? Value, string Label)> { (line1, "adresse"), (city, "ville") };
+			if (country is "CA" or "US")
+				required.Add((region, country == "CA" ? "province" : "état"));
+			if (country is not null && PostalCodeRules.IsRequired(country))
+				required.Add((postal, "code postal"));
+			required.Add((country, "pays"));
+
+			var missing = required.Where(f => f.Value is null).Select(f => f.Label).ToList();
 
 			if (missing.Count > 0)
-				return $"Adresse personnelle incomplète : {string.Join(", ", missing)} manquant.";
+				return $"Adresse personnelle incomplète : il manque {string.Join(", ", missing)}.";
 		}
 
 		var (cellphone, phoneError) = PhoneNumberRules.Normalize(details.PersonalMobilePhone, country ?? employee.Site.CountryCode);

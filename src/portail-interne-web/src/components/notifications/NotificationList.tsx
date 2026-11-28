@@ -4,13 +4,15 @@ import { useAsync } from "../../hooks/useAsync"
 import { ErrorBanner } from "../feedback/Banner"
 import { NotificationEntry } from "./NotificationEntry"
 import { useUnreadCount } from "../../notifications/useUnreadCount"
+import { WidgetMessage } from "../home/Widget"
 
 type Props = {
 	limit: number
-	onNavigate?: () => void,
+	embedded?: boolean
+	onNavigate?: () => void
 }
 
-export function NotificationList({limit, onNavigate}: Props) {
+export function NotificationList({limit, embedded, onNavigate}: Props) {
 	const unreadCount = useUnreadCount()
 	const { data, error, loading, retry, setData }  = useAsync((signal) => getNotifications(limit, undefined, signal), [])
 	const [now] = useState(() => Date.now())
@@ -30,19 +32,21 @@ export function NotificationList({limit, onNavigate}: Props) {
 					<ErrorBanner message={error} onRetry={retry} />
 				</div>
 			) : loading ? (
-				<p className="px-6 py-12 text-center text-sm text-slate-500">Chargement des notifications…</p>
+				embedded
+					? <WidgetMessage role="status" message="Chargement…" />
+					: <p role="status" className="px-6 py-12 text-center text-sm text-slate-500">Chargement des notifications…</p>
 			) : data && data.items.length === 0 ? (
-				<p className="px-6 py-12 text-center text-sm text-slate-500">Aucune notification.</p>
+				embedded
+					? <WidgetMessage message="Aucune notification." />
+					: <p className="px-6 py-12 text-center text-sm text-slate-500">Aucune notification.</p>
 			) : data && (
-				<>
-					<ul className="divide-y divide-divider">
-						{data.items.map((n) => (
-							<li key={n.id}>
-								<NotificationEntry notification={n} now={now} onOpen={() => handleOpen(n)} />
-							</li>
-						))}
-					</ul>
-				</>
+				<ul className="divide-y divide-divider">
+					{data.items.map((n) => (
+						<li key={n.id}>
+							<NotificationEntry notification={n} now={now} onOpen={() => handleOpen(n)} />
+						</li>
+					))}
+				</ul>
 			)}
 		</>
 	)

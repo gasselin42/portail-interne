@@ -25,6 +25,7 @@ import { listSites } from "../api/sites"
 import { useSession } from "../session/useSession"
 import { isGlobalAdmin } from "../session/permission"
 import { PhoneInput } from "../components/common/PhoneInput"
+import { formatPhone } from "../utils/phone"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -70,7 +71,8 @@ export function CreateEmployeePage() {
 	const photoInputRef = useRef<HTMLInputElement>(null)
 
 	const sites = useAsync((signal) => listSites(signal), [])
-	const workPhoneCountry = (sites.data?.find((s) => s.id === siteId)?.countryCode ?? me?.siteCountryCode ?? "CA")
+	const site = sites.data?.find((s) => s.id === siteId)
+	const workPhoneCountry = (site?.countryCode ?? me?.siteCountryCode ?? "CA")
 
 	useEffect(() => {
 		if (!enEdition || employeId === null) return
@@ -537,7 +539,7 @@ export function CreateEmployeePage() {
 						<div className="grid grid-cols-[1fr_6rem] gap-3">
 							<div>
 								<label htmlFor="workPhone" className={labelClass}>
-									Téléphone professionnel
+									Ligne directe
 								</label>
 								<PhoneInput id="workPhone" key={`${workPhoneCountry}-${originalSiteId ?? "nouveau"}`} value={workPhone} defaultCountry={workPhoneCountry} onChange={setWorkPhone} />
 							</div>
@@ -556,6 +558,13 @@ export function CreateEmployeePage() {
 								/>
 							</div>
 						</div>
+						{site && (
+							<p className="mt-1.5 text-xs text-slate-500">
+								{site.mainPhoneNumber
+									? `Le poste se compose au numéro principal du site, ${formatPhone(site.mainPhoneNumber, workPhoneCountry)}, et non à la ligne directe.`
+									: "Le site n'a pas de numéro principal : le poste s'affichera seul."}
+							</p>
+						)}
 					</div>
 
 					<div>

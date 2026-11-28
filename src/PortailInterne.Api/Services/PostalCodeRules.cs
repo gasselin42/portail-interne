@@ -11,6 +11,9 @@ public static class PostalCodeRules
 		["FR"] = (new Regex("^([0-9]{5})$"), "")
 	};
 
+	/// <summary>Vrai pour les pays dont on connaît le format (Canada, États-Unis, France) : le code postal y est obligatoire.</summary>
+	public static bool IsRequired(string countryCode) => Patterns.ContainsKey(countryCode);
+
 	public static (string? PostalCode, string? Error) Normalize(string? input, string countryCode)
 	{
 		if (string.IsNullOrWhiteSpace(input))

@@ -7,7 +7,7 @@ import { EmployeePhoto } from "../components/employees/EmployeePhoto"
 import { useSession } from "../session/useSession"
 import { secondaryButton, textLink } from "../ui/buttons"
 import { DeclareSickLeaveDialog } from "../components/leaves/DeclareSickLeaveDialog"
-import { formatDate, formatRange, todayIso } from "../utils/date"
+import { formatDate, formatHireDate, formatRange, todayIso } from "../utils/date"
 import { ExpandMoreOutlined, ScheduleOutlined } from "@mui/icons-material"
 import { useAsync } from "../hooks/useAsync"
 import { listSchedules } from "../api/schedules"
@@ -19,6 +19,7 @@ import { PersonalDetails } from "../components/profile/PersonalDetails"
 import { EmergencyContacts } from "../components/profile/EmergencyContacts"
 import { ContactsForm } from "../components/profile/ContactsForm"
 import { displayName } from "../utils/names"
+import { LANGUAGE_LABELS } from "../utils/languages"
 
 export function FicheEmployePage() {
 	const { id } = useParams()
@@ -172,6 +173,18 @@ export function FicheEmployePage() {
 											? `${employee.managerFirstName} ${employee.managerLastName}`
 											: "-"}
 									</dd>
+								</div>
+								<div>
+									<dt className="font-medium text-slate-500">Local</dt>
+									<dd className="text-slate-900">{employee.officeLocation ?? "—"}</dd>
+								</div>
+								<div>
+									<dt className="font-medium text-slate-500">Langues</dt>
+									<dd className="text-slate-900">{employee.languages.length === 0 ? "—" : employee.languages.map(l => LANGUAGE_LABELS[l]).join(", ")}</dd>
+								</div>
+								<div className="col-span-2">
+									<dt className="font-medium text-slate-500">Ancienneté</dt>
+									<dd className="text-slate-900">{formatHireDate(employee.hireDate)}</dd>
 								</div>
 							</dl>
 						</section>

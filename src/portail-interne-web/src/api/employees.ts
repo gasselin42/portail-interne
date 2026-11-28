@@ -104,16 +104,33 @@ export type UpdateProfileRequest = {
 	emergencyContacts: EmergencyContactRequest[]
 }
 
-export async function listEmployees(search?: string, siteId?: number, signal?: AbortSignal): Promise<EmployeeListItem[]> {
+export type ListEmployeesFilters = {
+	search?: string
+	siteId?: number
+	language?: string
+}
+
+export type Birthday = {
+	employeeId: number
+	firstName: string
+	lastName: string
+	photoUrl: string | null
+	date: string
+}
+
+export async function listEmployees({ search, siteId, language }: ListEmployeesFilters, signal?: AbortSignal): Promise<EmployeeListItem[]> {
 	const query = new URLSearchParams()
 
 	if (search?.trim())
-		query.set("search", encodeURIComponent(search.trim()))
+		query.set("search", search.trim())
 
 	if (siteId !== undefined)
 		query.set("siteId", String(siteId))
 
-	const res = await apiFetch(`/api/employees${query}`, { signal })
+	if (language?.trim())
+		query.set("language", language.trim())
+
+	const res = await apiFetch(`/api/employees${query.size > 0 ? "?" + query : ""}`, { signal })
 
 	if (!res.ok) {
 		throw new Error(await readApiError(res, "Impossible de charger l'annuaire"))
@@ -179,6 +196,16 @@ export async function updateProfile(id: number, request: UpdateProfileRequest) {
 	if (!res.ok) {
 		throw new Error(await readApiError(res, "Impossible de mettre à jour les détails de l'employé"))
 	}
+}
+
+export async function getBirthdays(signal?: AbortSignal): Promise<Birthday[]> {
+	const res = await apiFetch("/api/employees/birthdays", { signal })
+
+	if (!res.ok) {
+		throw new Error(await readApiError(res, "Impossible de charger les anniversaires"))
+	}
+
+	return (await res.json()) as Birthday[]
 }
 
 export function buildProfileRequest(current: { preferredName: string | null; languages: string[]; privateInfo: PrivateInfo }, changes: Partial<UpdateProfileRequest>): UpdateProfileRequest {

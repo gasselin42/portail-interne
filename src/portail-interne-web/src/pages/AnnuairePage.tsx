@@ -12,6 +12,7 @@ import { listSites } from "../api/sites"
 import { inputClass } from "../ui/fields"
 import { WorkPhones } from "../components/employees/WorkPhones"
 import { displayName } from "../utils/names"
+import { LANGUAGE_LABELS } from "../utils/languages"
 
 export function AnnuairePage() {
 	const [searchParams, setSearchParams] = useSearchParams()
@@ -21,13 +22,16 @@ export function AnnuairePage() {
 
 	let siteId: number | undefined = Number(searchParams.get("site"))
 	if (!(Number.isInteger(siteId) && siteId > 0)) siteId = undefined
+
+	const languageParam = searchParams.get("langue")
+	const language = languageParam !== null && languageParam in LANGUAGE_LABELS ? languageParam : undefined
 	
 	const {
 		data: employeesData,
 		loading: employeesLoading,
 		error: employeesError,
 		retry: employeesRetry
-	} = useAsync((signal) => listEmployees(query || undefined, siteId, signal), [query, siteId, searchRun])
+	} = useAsync((signal) => listEmployees({search: query || undefined, siteId, language}, signal), [query, siteId, language, searchRun])
 	const employees = employeesData ?? []
 
 	const { data: sites } = useAsync((signal) => listSites(signal), [])
@@ -57,7 +61,13 @@ export function AnnuairePage() {
 						<select
 							aria-label="Site"
 							value={siteId ?? ""}
-							onChange={(e) => setSearchParams(e.target.value === "" ? {} : { site: e.target.value })}
+							onChange={(e) => setSearchParams((params) => {
+								if (e.target.value === "")
+									params.delete("site")
+								else
+									params.set("site", e.target.value)
+								return params
+							})}
 							className={inputClass}
 						>
 							<option value="">Tous les sites</option>
@@ -69,6 +79,27 @@ export function AnnuairePage() {
 						</select>
 					</div>
 				)}
+				<div className="w-48">
+					<select
+						aria-label="Langue"
+						value={language ?? ""}
+						onChange={(e) => setSearchParams((params) => {
+							if (e.target.value === "")
+								params.delete("langue")
+							else
+								params.set("langue", e.target.value)
+							return params
+						})}
+						className={inputClass}
+					>
+						<option value="">Toutes les langues</option>
+						{Object.entries(LANGUAGE_LABELS).sort((a, b) => a[1].localeCompare(b[1], "fr")).map(([code, langue]) => (
+							<option key={code} value={code}>
+								{langue}
+							</option>
+						))}
+					</select>
+				</div>
 			</SearchBar>
 
 
@@ -85,7 +116,9 @@ export function AnnuairePage() {
 					<p className="px-6 py-12 text-center text-sm text-slate-500">
 						{query !== ""
 							? `Aucun employé ne correspond à « ${query} ».`
-							: "Aucun employé sur ce site."
+							: siteId !== undefined || language !== undefined
+								? "Aucun employé ne correspond à ces filtres."
+								: "Aucun employé."
 						}
 					</p>
 				) : (

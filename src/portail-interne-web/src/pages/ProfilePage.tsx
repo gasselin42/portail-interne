@@ -10,9 +10,9 @@ import { WorkPhones } from "../components/employees/WorkPhones"
 import { ErrorBanner } from "../components/feedback/Banner"
 import { useAsync } from "../hooks/useAsync"
 import { useSession } from "../session/useSession"
-import { textLink } from "../ui/buttons"
+import { focusRing, textLink } from "../ui/buttons"
 import { dlClass, sectionClass } from "../ui/fields"
-import { formatLongDate, todayIso } from "../utils/date"
+import { formatHireDate, todayIso } from "../utils/date"
 import { LANGUAGE_LABELS } from "../utils/languages"
 import { IdentityForm } from "../components/profile/IdentityForm"
 import { ContactsForm } from "../components/profile/ContactsForm"
@@ -59,8 +59,8 @@ function ProfessionalDetails({ me, year, employee, sites, balance }: Professiona
 					<dd className="text-slate-900">{ROLE_LABELS[me.role]}</dd>
 				<dt className="text-slate-500">Solde {year}</dt>
 					<dd className="text-slate-900">{remainingDays}</dd>
-				<dt className="text-slate-500">Depuis le</dt>
-					<dd className="text-slate-900 first-letter:uppercase">{formatLongDate(me.hireDate)}</dd>
+				<dt className="text-slate-500">Ancienneté</dt>
+					<dd className="text-slate-900">{formatHireDate(me.hireDate)}</dd>
 			</dl>
 			<div className="mt-2">
 				<Link to="/leaves" className={textLink}>
@@ -140,7 +140,21 @@ export function ProfilePage() {
 						<SectionHeader title="Contacts d'urgence" modificationType="contacts" showButton={editing === null} onEdit={(type) => setEditing(type)} />
 						{editing === "contacts"
 							? <ContactsForm contacts={privateInfo.emergencyContacts} defaultCountry={me.siteCountryCode} onSave={saveProfile} onCancel={() => setEditing(null)} />
-							: <EmergencyContacts me={me} contacts={privateInfo.emergencyContacts} />
+							: privateInfo.emergencyContacts.length === 0
+								? (
+									<p role="note" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+										Aucun contact d'urgence. Indique une personne à joindre en cas de problème : seuls ton manager et l'Admin du site la verront.
+										{editing === null && (
+											<>
+												{" "}
+												<button type="button" onClick={() => setEditing("contacts")} className={`rounded font-medium text-amber-900 underline hover:text-amber-950 ${focusRing}`}>
+													Ajouter un contact
+												</button>
+											</>
+										)}
+									</p>
+								)
+								: <EmergencyContacts me={me} contacts={privateInfo.emergencyContacts} />
 						}
 					</section>
 				</div>

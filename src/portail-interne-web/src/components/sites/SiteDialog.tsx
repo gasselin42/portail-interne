@@ -57,24 +57,24 @@ function SiteForm({ site, onSaved, onClose }: { site: Site | null, onClose: () =
 			
 			<form onSubmit={handleSubmit}>
 				<section className="pt-2">
-					<div className="grid gap-5 sm:grid-cols-2">
-						<div>
-							<label
-								htmlFor="name"
-								className={labelClass}
-							>
-								Nom
-							</label>
-							<input
-								type="text"
-								id="name"
-								required
-								value={name}
-								maxLength={100}
-								className={inputClass}
-								onChange={(e) => setName(e.target.value)}
-							/>
-						</div>
+					<div>
+						<label
+							htmlFor="name"
+							className={labelClass}
+						>
+							Nom
+						</label>
+						<input
+							type="text"
+							id="name"
+							required
+							value={name}
+							maxLength={100}
+							className={inputClass}
+							onChange={(e) => setName(e.target.value)}
+						/>
+					</div>
+					<div className="grid gap-5 sm:grid-cols-2 mt-3">
 						<div>
 							<label
 								htmlFor="timeZoneId"
@@ -94,8 +94,6 @@ function SiteForm({ site, onSaved, onClose }: { site: Site | null, onClose: () =
 								{Intl.supportedValuesOf("timeZone").map((tz) => <option key={tz} value={tz} />)}
 							</datalist>
 						</div>
-					</div>
-					<div className="grid gap-5 sm:grid-cols-2 mt-3">
 						<div>
 							<label
 								htmlFor="country"
@@ -105,22 +103,22 @@ function SiteForm({ site, onSaved, onClose }: { site: Site | null, onClose: () =
 							</label>
 							<CountrySelect id="country" value={countryCode} onChange={(c) => setCountryCode(c)} required placeholder="Choisir…" />
 						</div>
-						<div>
-							<label
-								htmlFor="mainPhoneNumber"
-								className={labelClass}
-							>
-								Numéro principal
-							</label>
-							<PhoneInput
-								key={countryCode ?? "CA"}
-								id="mainPhoneNumber"
-								value={mainPhoneNumber}
-								defaultCountry={countryCode ?? "CA"}
-								onChange={(p) => setMainPhoneNumber(p)}
-								disabled={countryCode === null}
-							/>
-						</div>
+					</div>
+					<div className="mt-3">
+						<label
+							htmlFor="mainPhoneNumber"
+							className={labelClass}
+						>
+							Numéro principal
+						</label>
+						<PhoneInput
+							key={countryCode ?? "CA"}
+							id="mainPhoneNumber"
+							value={mainPhoneNumber}
+							defaultCountry={countryCode ?? "CA"}
+							onChange={(p) => setMainPhoneNumber(p)}
+							disabled={countryCode === null}
+						/>
 					</div>
 				</section>
 				<div className="mt-6 flex justify-end gap-3">

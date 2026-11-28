@@ -5,6 +5,7 @@ import { useSession } from "../../session/useSession";
 import { formatDayHeader, formatRange, formatTime, nowTime, todayIso } from "../../utils/date";
 import { toUpcoming } from "../../utils/upcoming";
 import { ErrorBanner } from "../feedback/Banner";
+import { WidgetMessage } from "../home/Widget";
 import { StatusBadge } from "../leaves/StatusBadge";
 
 export function UpcomingList({ limit = 3 }: { limit?: number }) {
@@ -18,17 +19,13 @@ export function UpcomingList({ limit = 3 }: { limit?: number }) {
 	const items = data ? toUpcoming(data[0], data[1], today, now).slice(0, limit) : []
 
 	return (
-		<div>
+		<div className="flex flex-1 flex-col">
 			{error ? (
 				<ErrorBanner message={error} onRetry={retry} />
 			) : loading ? (
-				<p role="status" className="text-center text-sm text-slate-500">
-					Chargement…
-				</p>
+				<WidgetMessage role="status" message="Chargement…" />
 			) : items.length === 0 ? (
-				<div className="space-y-1 py-2 text-center">
-					<p className="text-sm text-slate-500">Rien de prévu.</p>
-				</div>
+				<WidgetMessage message="Rien de prévu." />
 			) : (
 				<ul className="divide-y divide-divider">
 					{items.map((item) => (

@@ -260,7 +260,8 @@ public class EmployeeCreationProfileTests
 	}
 
 	[Theory]
-	[InlineData("profile.details.city", "Montréal", "Adresse personnelle incomplète : adresse, pays manquant.")]
+	[InlineData("profile.details.city", "Montréal", "Adresse personnelle incomplète : il manque adresse, pays.")]
+	[InlineData("profile.details.country", "CA", "Adresse personnelle incomplète : il manque adresse, ville, province, code postal.")]
 	[InlineData("profile.details.personalMobilePhone", "123", "Numéro de cellulaire personnel invalide pour ce pays.")]
 	[InlineData("profile.details.birthMonth", "5", "Indique le mois et le jour, ou ni l'un ni l'autre.")]
 	[InlineData("profile.languages", "klingon", "Langue inconnue : klingon.")]

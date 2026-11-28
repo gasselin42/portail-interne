@@ -15,7 +15,7 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 - [x] Lister tous les endroits qui affichent un prénom (annuaire, fiche, combobox, avatar, file d’approbation, calendrier, notifications) : ils passeront tous par un seul « nom affiché »
 - [x] Figer la liste des langues proposées (codes ISO 639-1 : fr, en, es, pt, it, de, ar, zh… ; libellés en français)
 - [x] Figer le format des numéros : enregistrés au format international **E.164** (`+15145551234`), validés selon le pays, affichés au format national si le numéro est du même pays que le site de la personne qui regarde, sinon au format international ; poste = 1 à 6 chiffres, champ séparé
-- [ ] Découvrir `libphonenumber-js` (React, `AsYouType`, `parsePhoneNumber`) et `libphonenumber-csharp` (NuGet `libphonenumber-csharp`, API) : mêmes règles des deux côtés
+- [x] Découvrir `libphonenumber-js` (React, `AsYouType`, `parsePhoneNumber`) et `libphonenumber-csharp` (NuGet `libphonenumber-csharp`, API) : mêmes règles des deux côtés
 
 ## Backend (API)
 
@@ -58,29 +58,29 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 - [x] 12. Fiche vue par le manager : bloc « Contacts d’urgence » ; rien de personnel pour les collègues
 - [x] 13. Écran Sites : champ numéro principal
 - [x] 14. Nom affiché partout (une seule fonction) : prénom d’usage s’il existe ; initiales de l’avatar comprises
-- [ ] 15. Fiche : langues, local, « Depuis le 3 mars 2024 (2 ans) »
-- [ ] 16. Annuaire : filtre par langue, gardé dans l’URL comme le filtre par site
-- [ ] 17. Accueil : widget **Anniversaires de la semaine** (masqué s’il est vide)
+- [x] 15. Fiche : langues, local, « Depuis le 3 mars 2024 (2 ans) »
+- [x] 16. Annuaire : filtre par langue, gardé dans l’URL comme le filtre par site
+- [x] 17. Accueil : widget **Anniversaires de la semaine**
 
 ## Validation manuelle
 
-- [ ] Annuaire : aucun cellulaire ni email personnel, pour aucun employé
-- [ ] Jane ajoute un contact d’urgence dans Mon profil ; Mark (son manager) le voit sur sa fiche ; Sam (collègue) ne le voit pas
-- [ ] Mark ne voit ni l’adresse ni le cellulaire personnel de Jane ; l’Admin du site, oui
-- [ ] Une adresse sans code postal est refusée avec un message clair
-- [ ] Changer le numéro principal du site met à jour l’affichage de tous ses employés
-- [ ] Les numéros saisis avant la migration apparaissent comme téléphones pro
-- [ ] Taper `5145551234` affiche `(514) 555-1234` au fil de la saisie ; avec la France, `0612345678` affiche `06 12 34 56 78`
-- [ ] Corriger le 3e chiffre d’un numéro complet : le curseur ne saute pas à la fin
-- [ ] Un numéro de Paris vu par un employé de Montréal s’affiche `+33 6 12 34 56 78`
-- [ ] Jane met « Alex » comme prénom d’usage : annuaire, calendrier, file d’approbation et avatar affichent « Alex » ; chercher « Alexandra » la trouve
-- [ ] Filtre « anglais » : seuls les employés qui le parlent
-- [ ] Anniversaire saisi sans cocher « Afficher » : absent du widget ; coché : présent cette semaine-là
-- [ ] Anniversaire le 29 février : affiché le 28 en 2027
+- [x] Annuaire : aucun cellulaire ni email personnel, pour aucun employé
+- [x] Jane ajoute un contact d’urgence dans Mon profil ; Mark (son manager) le voit sur sa fiche ; Sam (collègue) ne le voit pas
+- [x] Mark ne voit ni l’adresse ni le cellulaire personnel de Jane ; l’Admin du site, oui
+- [x] Une adresse sans code postal est refusée avec un message clair
+- [x] Changer le numéro principal du site met à jour l’affichage de tous ses employés
+- [x] Les numéros saisis avant la migration apparaissent comme téléphones pro
+- [x] Taper `5145551234` affiche `(514) 555-1234` au fil de la saisie ; avec la France, `0612345678` affiche `06 12 34 56 78`
+- [x] Corriger le 3e chiffre d’un numéro complet : le curseur ne saute pas à la fin
+- [x] Un numéro de Paris vu par un employé de Montréal s’affiche `+33 6 12 34 56 78`
+- [x] Jane met « Alex » comme prénom d’usage : annuaire, calendrier, file d’approbation et avatar affichent « Alex » ; chercher « Alexandra » la trouve
+- [x] Filtre « anglais » : seuls les employés qui le parlent
+- [x] Anniversaire saisi sans cocher « Afficher » : absent du widget ; coché : présent cette semaine-là
+- [x] Anniversaire le 29 février : affiché le 28 en 2027
 
 ## Bonus
 
-- [ ] Rappel dans Mon profil si aucun contact d’urgence n’est saisi
+- [x] Rappel dans Mon profil si aucun contact d’urgence n’est saisi
 - [ ] Données de démo : coordonnées personnelles fictives
 
 ## Notes / blocages

@@ -77,11 +77,12 @@ public class ProfileUpdateTests
 		using var api = new ApiFactory().Start();
 		var team = api.Team;
 		var sam = await api.LoginAsync("sam@test.local");
-		await sam.PutAsJsonAsync($"/api/employees/{team.Sam.Id}/profile", Profile(
+		var first = await sam.PutAsJsonAsync($"/api/employees/{team.Sam.Id}/profile", Profile(
 			preferredName: "Sammy",
 			languages: ["fr", "en"],
-			details: Details(line1: "123 rue A", city: "Montréal", country: "CA", mobile: "514 555-9876", month: 5, day: 12, show: true),
+			details: Details(line1: "123 rue A", city: "Montréal", region: "QC", postal: "H2X 1Y4", country: "CA", mobile: "514 555-9876", month: 5, day: 12, show: true),
 			contacts: [Contact("Robin", "Conjoint", "514 555-0001"), Contact("Claire", "Mère", "514 555-0002")]));
+		Assert.Equal(HttpStatusCode.NoContent, first.StatusCode);
 
 		// Contacts inversés (la position donne l'ordre), « fr » gardé, « en » retiré, « es » ajouté, tout le reste vidé.
 		var res = await sam.PutAsJsonAsync($"/api/employees/{team.Sam.Id}/profile", Profile(
@@ -159,6 +160,22 @@ public class ProfileUpdateTests
 			Assert.Equal("+33612345678", db.EmployeePrivateInfos.Single(p => p.EmployeeId == team.Sam.Id).PersonalMobilePhone);
 			Assert.Equal("+15145559876", db.EmployeePrivateInfos.Single(p => p.EmployeeId == team.Jane.Id).PersonalMobilePhone);
 		});
+	}
+
+	[Theory]
+	[InlineData("1 rue de Rivoli", "Paris", null, "75001", "FR")]    // France : pas de région dans une adresse
+	[InlineData("1 Queen's Road", "Hong Kong", null, null, "HK")]    // Hong Kong : pas de code postal
+	[InlineData("Via Roma 1", "Rome", null, null, "IT")]             // format inconnu : code postal facultatif
+	public async Task Une_adresse_sans_ce_qui_n_existe_pas_dans_le_pays_est_acceptee(string line1, string city, string? region, string? postal, string country)
+	{
+		using var api = new ApiFactory().Start();
+		var team = api.Team;
+		var sam = await api.LoginAsync("sam@test.local");
+
+		var res = await sam.PutAsJsonAsync($"/api/employees/{team.Sam.Id}/profile", Profile(details: Details(
+			line1: line1, city: city, region: region, postal: postal, country: country)));
+
+		Assert.Equal(HttpStatusCode.NoContent, res.StatusCode);
 	}
 
 	[Fact]
@@ -239,8 +256,11 @@ public class ProfileUpdateTests
 	{
 		{ Profile(languages: ["fr", "xx"]), "Langue inconnue : xx." },
 		{ Profile(details: Details(country: "ZZ")), "Pays inconnu. Utilise un code à deux lettres, par exemple « CA » ou « FR »." },
-		{ Profile(details: Details(line1: "123 rue A")), "Adresse personnelle incomplète : ville, pays manquant." },
-		{ Profile(details: Details(postal: "H2X 1Y4", country: "CA")), "Adresse personnelle incomplète : adresse, ville manquant." },
+		{ Profile(details: Details(line1: "123 rue A")), "Adresse personnelle incomplète : il manque ville, pays." },
+		{ Profile(details: Details(postal: "H2X 1Y4", country: "CA")), "Adresse personnelle incomplète : il manque adresse, ville, province." },
+		{ Profile(details: Details(line1: "123 rue A", city: "Montréal", region: "QC", country: "CA")), "Adresse personnelle incomplète : il manque code postal." },
+		{ Profile(details: Details(line1: "1 Main St", city: "Boston", postal: "02108", country: "US")), "Adresse personnelle incomplète : il manque état." },
+		{ Profile(details: Details(line1: "1 rue de Rivoli", city: "Paris", country: "FR")), "Adresse personnelle incomplète : il manque code postal." },
 		{ Profile(details: Details(line1: "123 rue A", city: "Montréal", country: "CA", postal: "12345")), "Code postal invalide pour ce pays." },
 		{ Profile(details: Details(mobile: "123 456-7890")), "Numéro de cellulaire personnel invalide pour ce pays." },
 		{ Profile(details: Details(email: "pas-un-email")), "Email personnel invalide." },

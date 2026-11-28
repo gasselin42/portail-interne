@@ -8,7 +8,7 @@ import { addDays, startOfWeek, todayIso, utcToZoned } from "../../utils/date"
 import { DayView } from "../calendar/DayView"
 import { WeekView } from "../calendar/WeekView"
 import { ErrorBanner } from "../feedback/Banner"
-import { Widget } from "./Widget"
+import { Widget, WidgetMessage } from "./Widget"
 
 export function WeekWidget() {
 	const today = todayIso()
@@ -35,9 +35,7 @@ export function WeekWidget() {
 			{error ? (
 				<ErrorBanner message={error} onRetry={retry} />
 			) : loading ? (
-				<p role="status" className="text-center text-sm text-slate-500">
-					Chargement…
-				</p>
+				<WidgetMessage role="status" message="Chargement…" />
 			) : isDesktop ? (
 				<WeekView
 					days={days}

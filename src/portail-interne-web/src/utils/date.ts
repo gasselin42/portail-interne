@@ -10,6 +10,13 @@ const dateFormatter = new Intl.DateTimeFormat("fr-CA", {
 	timeZone: "UTC",
 })
 
+const fullDateFormatter = new Intl.DateTimeFormat("fr-CA", {
+	day: "numeric",
+	month: "long",
+	year: "numeric",
+	timeZone: "UTC",
+})
+
 const weekdayFormatter = new Intl.DateTimeFormat("fr-CA", {
 	weekday: "long",
 	timeZone: "UTC"
@@ -102,6 +109,25 @@ export function formatTime(time: string): string {
 	const [hours, minutes] = time.split(":")
 	const h = Number(hours)
 	return minutes === "00" ? `${h} h` : `${h} h ${minutes}`
+}
+
+export function formatFullDate(iso: string): string {
+	const date = toUtcDate(iso)
+	return fullDateFormatter.format(date).replace(/^1 /, "1er ")
+}
+
+export function formatHireDate(hireDate: string): string {
+	const today = todayIso()
+
+	if (hireDate > today)
+		return `Arrivée prévue le ${formatFullDate(hireDate)}`
+
+	let years = Number(today.slice(0, 4)) - Number(hireDate.slice(0, 4))
+	if (today.slice(5) < hireDate.slice(5))
+		years--
+
+	const seniority = years === 0 ? "moins d'un an" : years === 1 ? "1 an" : `${years} ans`
+	return `Depuis le ${formatFullDate(hireDate)} (${seniority})`
 }
 
 export function formatRelative(iso: string, now: number): string {

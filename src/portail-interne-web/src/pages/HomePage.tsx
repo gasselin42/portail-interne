@@ -7,6 +7,7 @@ import { UpcomingWidget } from "../components/home/UpcomingWidget"
 import { PendingApprovalsWidget } from "../components/home/PendingApprovalsWidget"
 import { WeekWidget } from "../components/home/WeekWidget"
 import { NotificationsWidget } from "../components/home/NotificationsWidget"
+import { BirthdaysWidget } from "../components/home/BirthdaysWidget"
 
 export function HomePage() {
 	const { me } = useSession()
@@ -33,6 +34,7 @@ export function HomePage() {
 				<WeekWidget />
 				<UpcomingWidget />
 				<NotificationsWidget />
+				<BirthdaysWidget />
 				{canApprove(me) && (
 					<PendingApprovalsWidget />
 				)}
