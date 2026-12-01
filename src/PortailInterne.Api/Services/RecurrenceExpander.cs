@@ -64,53 +64,69 @@ public static class RecurrenceExpander
 	public static List<Occurrence> Expand(MeetingSeries series, DateTime fromUtc, DateTime toUtc)
 	{
 		TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById(series.TimeZoneId);
-		TimeSpan duration = TimeSpan.FromMinutes(series.DurationMinutes);
 		Dictionary<DateTime, MeetingOccurrenceException> exceptions = series.Exceptions.ToDictionary(e => e.OriginalStartLocal);
 		List<Occurrence> occurrences = [];
 
 		foreach (var local in LocalStarts(series))
 		{
-			var start = ToUtc(local, zone);
-			var end = start + duration;
+			if (ToUtc(local, zone) >= toUtc) break;
 
-			if (start >= toUtc) break;
+			// Déplacée : traitée plus bas, à sa nouvelle place
+			if (exceptions.GetValueOrDefault(local)?.StartAt is not null) continue;
 
-			if (exceptions.TryGetValue(local, out var exception))
-			{
-				if (exception.IsCancelled || exception.StartAt is not null)
-					continue;
-			}
-
-			if (end > fromUtc)
-			{
-				occurrences.Add(new Occurrence(
-					local,
-					start,
-					end,
-					exception?.Title ?? series.Title,
-					exception?.Description ?? series.Description,
-					exception is not null
-				));
-			}
+			var occurrence = Build(series, local, zone, exceptions);
+			if (occurrence is not null && occurrence.EndAt > fromUtc)
+				occurrences.Add(occurrence);
 		}
 
-		foreach (var exception in exceptions.Where(e => !e.Value.IsCancelled && e.Value.StartAt is not null).Select(e => e.Value))
+		foreach (var exception in exceptions.Values.Where(e => !e.IsCancelled && e.StartAt is not null))
 		{
 			if (exception.StartAt < toUtc && exception.EndAt > fromUtc)
-			{
-				occurrences.Add(new Occurrence(
-					exception.OriginalStartLocal,
-					exception.StartAt!.Value,
-					exception.EndAt!.Value,
-					exception.Title ?? series.Title,
-					exception?.Description ?? series.Description,
-					true
-				));
-			}
+				occurrences.Add(Build(series, exception.OriginalStartLocal, zone, exceptions)!);
 		}
 
 		occurrences.Sort((a, b) => a.StartAt.CompareTo(b.StartAt));
 		return occurrences;
+	}
+
+	/// <summary>
+	/// Une occurrence par sa place d'origine (heure locale), exceptions appliquées :
+	/// null si cette date n'est pas une occurrence ou si elle est annulée.
+	/// </summary>
+	public static Occurrence? Find(MeetingSeries series, DateTime originalStartLocal)
+	{
+		foreach (var date in LocalStarts(series))
+		{
+			if (date > originalStartLocal)
+				break;
+
+			if (date == originalStartLocal)
+				return Build(series, date, TimeZoneInfo.FindSystemTimeZoneById(series.TimeZoneId), series.Exceptions.ToDictionary(e => e.OriginalStartLocal));
+		}
+		return null;
+	}
+
+	/// <summary>
+	/// L'occurrence d'un début local de la règle, exception appliquée :
+	/// null si elle est annulée, à sa nouvelle place si elle est déplacée, avec les textes de l'exception s'il y en a.
+	/// </summary>
+	private static Occurrence? Build(MeetingSeries series, DateTime local, TimeZoneInfo zone, Dictionary<DateTime, MeetingOccurrenceException> exceptions)
+	{
+		exceptions.TryGetValue(local, out var exception);
+
+		if (exception?.IsCancelled == true)
+			return null;
+
+		var start = exception?.StartAt ?? ToUtc(local, zone);
+		var end = exception?.EndAt ?? start + TimeSpan.FromMinutes(series.DurationMinutes);
+
+		return new Occurrence(
+			local,
+			start,
+			end,
+			exception?.Title ?? series.Title,
+			exception?.Description ?? series.Description,
+			exception is not null);
 	}
 
 	/// <summary>

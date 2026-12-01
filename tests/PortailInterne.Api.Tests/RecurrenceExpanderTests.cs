@@ -203,6 +203,52 @@ public class RecurrenceExpanderTests
 		Assert.Equal(Utc(2026, 12, 14, 15), occurrences[1].StartAt);
 	}
 
+	// ─── Find (étape 4) ────────────────────────────────────────────────────
+
+	[Fact]
+	public void Find_retrouve_une_occurrence_par_sa_place_d_origine()
+	{
+		var series = Series(RecurrenceFrequency.Weekly, new DateTime(2026, 12, 7, 10, 0, 0), days: WeekDays.Monday);
+
+		var occurrence = RecurrenceExpander.Find(series, Local(2026, 12, 21));
+
+		Assert.NotNull(occurrence);
+		Assert.Equal(Utc(2026, 12, 21, 15), occurrence.StartAt);
+		Assert.False(occurrence.IsException);
+	}
+
+	[Fact]
+	public void Find_rend_null_hors_de_la_regle_ou_pour_une_occurrence_annulee()
+	{
+		var series = Series(RecurrenceFrequency.Weekly, new DateTime(2026, 12, 7, 10, 0, 0), days: WeekDays.Monday, count: 3);
+		series.Exceptions.Add(new MeetingOccurrenceException { OriginalStartLocal = Local(2026, 12, 14), IsCancelled = true });
+
+		Assert.Null(RecurrenceExpander.Find(series, Local(2026, 12, 8)));                       // un mardi
+		Assert.Null(RecurrenceExpander.Find(series, new DateTime(2026, 12, 7, 10, 30, 0)));     // pas la bonne heure
+		Assert.Null(RecurrenceExpander.Find(series, Local(2026, 11, 30)));                      // avant la série
+		Assert.Null(RecurrenceExpander.Find(series, Local(2026, 12, 28)));                      // après la 3e
+		Assert.Null(RecurrenceExpander.Find(series, Local(2026, 12, 14)));                      // annulée
+		Assert.NotNull(RecurrenceExpander.Find(series, Local(2026, 12, 21)));
+	}
+
+	[Fact]
+	public void Find_rend_une_occurrence_deplacee_a_sa_nouvelle_place()
+	{
+		var series = Series(RecurrenceFrequency.Weekly, new DateTime(2026, 12, 7, 10, 0, 0), days: WeekDays.Monday);
+		series.Exceptions.Add(new MeetingOccurrenceException
+		{
+			OriginalStartLocal = Local(2026, 12, 7),
+			StartAt = Utc(2026, 12, 8, 19),
+			EndAt = Utc(2026, 12, 8, 20),
+			Title = "Déplacée",
+		});
+
+		var occurrence = RecurrenceExpander.Find(series, Local(2026, 12, 7));
+
+		Assert.NotNull(occurrence);
+		Assert.Equal((Utc(2026, 12, 8, 19), "Déplacée", true), (occurrence.StartAt, occurrence.Title, occurrence.IsException));
+	}
+
 	// ─── Outils ────────────────────────────────────────────────────────────
 
 	private static MeetingSeries Series(

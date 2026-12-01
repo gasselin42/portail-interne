@@ -242,6 +242,13 @@ public class MeetingChecks
 		};
 	}
 
+	/// <summary>La réponse 409 d'une série : « 1 occurrence pose problème. » / « 3 occurrences posent problème. » et la liste.</summary>
+	public static SeriesConflictResponse BuildSeriesConflictResponse(List<SeriesOccurrenceIssue> issues) => new()
+	{
+		Message = issues.Count == 1 ? "1 occurrence pose problème." : $"{issues.Count} occurrences posent problème.",
+		Occurrences = issues
+	};
+
 	/// <summary>
 	/// Série : pour chaque occurrence, qui est en congé approuvé (signalé, pas refusé), en conflit ou hors de son horaire.
 	/// Charge congés, chevauchements et horaires une seule fois sur tout l'horizon, puis compare en mémoire.

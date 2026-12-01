@@ -19,7 +19,7 @@ public class MeetingOccurrenceException
 	public DateTime? StartAt { get; set; }
 	public DateTime? EndAt { get; set; }
 	/// <summary>
-	/// Remplis seulement si le titre ou la description changent pour cette occurrence.
+	/// Remplis seulement s'ils diffèrent de ceux de la série (l'exception ne garde que les différences avec la règle).
 	/// </summary>
 	public string? Title { get; set; }
 	public string? Description { get; set; }

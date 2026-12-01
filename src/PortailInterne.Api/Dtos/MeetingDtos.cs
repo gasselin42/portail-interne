@@ -64,6 +64,24 @@ public class SaveMeetingResponseRequest
 	public ParticipantResponse Response { get; set; }
 }
 
+public class UpdateOccurrenceRequest
+{
+	[Required(ErrorMessage = "Le titre est obligatoire.")]
+	[MaxLength(200, ErrorMessage = "Le titre doit avoir 200 caractères au maximum.")]
+	public string Title { get; set; } = string.Empty;
+
+	[MaxLength(2000, ErrorMessage = "La description doit avoir 2000 caractères au maximum.")]
+	public string? Description { get; set; }
+
+	[Required(ErrorMessage = "La date et l'heure du début sont obligatoires.")]
+	public DateTime? StartAt { get; set; }
+
+	[Required(ErrorMessage = "La date et l'heure de la fin sont obligatoires.")]
+	public DateTime? EndAt { get; set; }
+
+	public bool ConfirmConflicts { get; set; }
+}
+
 public class MeetingResponse
 {
 	public int Id { get; set; }
@@ -79,9 +97,6 @@ public class MeetingResponse
 	public ParticipantResponse? MyResponse { get; set; }
 }
 
-/// <summary>
-/// Une série créée, avec les occurrences à problème que l'organisateur a confirmées.
-/// </summary>
 public class MeetingSeriesResponse
 {
 	public int Id { get; set; }
@@ -97,15 +112,23 @@ public class MeetingSeriesResponse
 	public List<SeriesOccurrenceIssue> Issues { get; set; } = [];
 }
 
+public class SeriesOccurrenceResponse
+{
+	public int SeriesId { get; set; }
+	public DateTime OriginalStartLocal { get; set; }
+	public DateTime StartAt { get; set; }
+	public DateTime EndAt { get; set; }
+	public string Title { get; set; } = string.Empty;
+	public string? Description { get; set; }
+	public bool IsException { get; set; }
+}
+
 public class SeriesConflictResponse
 {
 	public string Message { get; set; } = string.Empty;
 	public List<SeriesOccurrenceIssue> Occurrences { get; set; } = [];
 }
 
-/// <summary>
-/// Une occurrence de série qui pose problème : congés approuvés, conflits, personnes hors horaire.
-/// </summary>
 public class SeriesOccurrenceIssue
 {
 	public DateTime StartAt { get; set; }
