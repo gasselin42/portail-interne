@@ -12,21 +12,21 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 - [ ] Relire le périmètre de la phase 3.5 dans `PROJET.md` (inclus / exclu)
 - [ ] Comprendre le principe : on stocke la **règle** et les **exceptions**, jamais une copie de chaque occurrence
 - [ ] Lire la notion de `RRULE` (RFC 5545) : on en implémente un sous-ensemble (`FREQ`, `INTERVAL`, `BYDAY`, `UNTIL`, `COUNT`)
-- [ ] Figer le cas du « 31 du mois » en récurrence mensuelle (mois sans 31 : occurrence sautée ou dernier jour du mois)
-- [ ] Figer l’horizon de vérification des conflits pour une série sans fin (ex. 12 mois)
+- [x] Figer le cas du « 31 du mois » en récurrence mensuelle (mois sans 31 : occurrence sautée ou dernier jour du mois)
+- [x] Figer l’horizon de vérification des conflits pour une série sans fin (ex. 12 mois)
 
 ## Backend (API)
 
-- [ ] 1. Modèles `MeetingSeries`, `MeetingSeriesParticipant`, `MeetingOccurrenceException` (+ migration)
-- [ ] 2. Service d’**expansion** : occurrences d’une série sur `[from, to]`, exceptions appliquées
-  - [ ] Calcul en heure locale du fuseau de l’organisateur, puis conversion en UTC (10h reste 10h après un changement d’heure)
-  - [ ] Quotidienne, hebdomadaire (jours choisis), mensuelle ; intervalle ; fin par date ou par nombre
-- [ ] 3. Créer une série
-  - [ ] Validation : au moins une occurrence, intervalle ≥ 1, jours choisis pour une hebdomadaire
-  - [ ] R6–R8 et horaire effectif vérifiés sur chaque occurrence de l’horizon ; occurrences en conflit listées dans la réponse
+- [x] 1. Modèles `MeetingSeries`, `MeetingSeriesParticipant`, `MeetingOccurrenceException` (+ migration)
+- [x] 2. Service d’**expansion** : occurrences d’une série sur `[from, to]`, exceptions appliquées
+  - [x] Calcul en heure locale du fuseau de l’organisateur, puis conversion en UTC (10h reste 10h après un changement d’heure)
+  - [x] Quotidienne, hebdomadaire (jours choisis), mensuelle ; intervalle ; fin par date ou par nombre
+- [x] 3. Créer une série
+  - [x] Validation : au moins une occurrence, intervalle ≥ 1, jours choisis pour une hebdomadaire
+  - [x] R6–R8 et horaire effectif vérifiés sur chaque occurrence de l’horizon ; occurrences en conflit listées dans la réponse
 - [ ] 4. Modifier / annuler **cette occurrence** (exception)
 - [ ] 5. Modifier / annuler **cette occurrence et les suivantes** (la série est coupée en deux)
-- [ ] 6. Modifier / annuler **toute la série** (que faire des exceptions déjà créées : règle à figer)
+- [ ] 6. Modifier / annuler **toute la série** (exceptions : voir les décisions ci-dessous)
 - [ ] 7. Endpoint calendrier et libre / occupé : occurrences incluses, mélangées aux meetings simples
 - [ ] 8. Notifications : participants avertis d’une série créée, modifiée ou annulée
 - [ ] 9. Autorisation : organisateur ou Admin pour modifier ; participants en lecture
@@ -67,4 +67,8 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 
 _(À remplir au fil de l’eau)_
 
--
+- Décisions (2026-11-30) :
+  - Mensuelle le 29, 30 ou 31 : les mois qui n’ont pas ce jour, l’occurrence tombe le **dernier jour du mois** ; l’aperçu le dit (« le 31, ou le dernier jour du mois »)
+  - Horizon de vérification des conflits : **12 mois** (série sans fin ou plus longue)
+  - « Toute la série » : les **annulations** restent toujours ; les occurrences **déplacées** restent si seuls le titre, la description ou les participants changent ; si la règle ou l’heure change, elles reprennent l’horaire de la série (avertissement avant d’enregistrer)
+  - Les **blocs personnels** peuvent aussi être récurrents (même mécanique, sans participants ni notifications)

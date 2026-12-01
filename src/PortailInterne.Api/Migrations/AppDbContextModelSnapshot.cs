@@ -543,6 +543,43 @@ namespace PortailInterne.Api.Migrations
                     b.ToTable("Meetings");
                 });
 
+            modelBuilder.Entity("PortailInterne.Api.Models.MeetingOccurrenceException", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("EndAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("OriginalStartLocal")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SeriesId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("StartAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SeriesId", "OriginalStartLocal")
+                        .IsUnique();
+
+                    b.ToTable("MeetingOccurrenceExceptions");
+                });
+
             modelBuilder.Entity("PortailInterne.Api.Models.MeetingParticipant", b =>
                 {
                     b.Property<int>("MeetingId")
@@ -563,6 +600,91 @@ namespace PortailInterne.Api.Migrations
                     b.HasIndex("EmployeeId");
 
                     b.ToTable("MeetingParticipants");
+                });
+
+            modelBuilder.Entity("PortailInterne.Api.Models.MeetingSeries", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Count")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("DaysOfWeek")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("FirstStartLocal")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Frequency")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Interval")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsFlexible")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsTeamMeeting")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("OrganizerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("Until")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizerId");
+
+                    b.ToTable("MeetingSeries");
+                });
+
+            modelBuilder.Entity("PortailInterne.Api.Models.MeetingSeriesParticipant", b =>
+                {
+                    b.Property<int>("SeriesId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("EmployeeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Response")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("SeriesId", "EmployeeId");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.ToTable("MeetingSeriesParticipants");
                 });
 
             modelBuilder.Entity("PortailInterne.Api.Models.Notification", b =>
@@ -912,6 +1034,17 @@ namespace PortailInterne.Api.Migrations
                     b.Navigation("Organizer");
                 });
 
+            modelBuilder.Entity("PortailInterne.Api.Models.MeetingOccurrenceException", b =>
+                {
+                    b.HasOne("PortailInterne.Api.Models.MeetingSeries", "Series")
+                        .WithMany("Exceptions")
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Series");
+                });
+
             modelBuilder.Entity("PortailInterne.Api.Models.MeetingParticipant", b =>
                 {
                     b.HasOne("PortailInterne.Api.Models.Employee", "Employee")
@@ -929,6 +1062,36 @@ namespace PortailInterne.Api.Migrations
                     b.Navigation("Employee");
 
                     b.Navigation("Meeting");
+                });
+
+            modelBuilder.Entity("PortailInterne.Api.Models.MeetingSeries", b =>
+                {
+                    b.HasOne("PortailInterne.Api.Models.Employee", "Organizer")
+                        .WithMany()
+                        .HasForeignKey("OrganizerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Organizer");
+                });
+
+            modelBuilder.Entity("PortailInterne.Api.Models.MeetingSeriesParticipant", b =>
+                {
+                    b.HasOne("PortailInterne.Api.Models.Employee", "Employee")
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PortailInterne.Api.Models.MeetingSeries", "Series")
+                        .WithMany("Participants")
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Employee");
+
+                    b.Navigation("Series");
                 });
 
             modelBuilder.Entity("PortailInterne.Api.Models.Notification", b =>
@@ -1016,6 +1179,13 @@ namespace PortailInterne.Api.Migrations
 
             modelBuilder.Entity("PortailInterne.Api.Models.Meeting", b =>
                 {
+                    b.Navigation("Participants");
+                });
+
+            modelBuilder.Entity("PortailInterne.Api.Models.MeetingSeries", b =>
+                {
+                    b.Navigation("Exceptions");
+
                     b.Navigation("Participants");
                 });
 

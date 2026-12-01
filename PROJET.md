@@ -455,9 +455,9 @@ Après la phase 3.1 (aucune coordonnée personnelle visible dans l’annuaire) ;
 - **EmergencyContact** : Id, EmployeeId, Name, Relationship, PhoneNumber, SortOrder (1 ou 2)
 
 ### Phase 3.5
-- **MeetingSeries** : Id, OrganizerId, Title, Description?, IsTeamMeeting, TimeZoneId, FirstStartLocal, DurationMinutes, Frequency (Daily/Weekly/Monthly), Interval, DaysOfWeek?, Until? / Count?, CreatedAt
-- **MeetingSeriesParticipant** : SeriesId, EmployeeId
-- **MeetingOccurrenceException** : SeriesId, OriginalStartLocal, IsCancelled, StartAt?, EndAt?, Title? (occurrence déplacée ou modifiée)
+- **MeetingSeries** : Id, Kind (Meeting/PersonalBlock), OrganizerId, Title, Description?, IsTeamMeeting, IsFlexible, TimeZoneId, FirstStartLocal, DurationMinutes, Frequency (Daily/Weekly/Monthly), Interval, DaysOfWeek?, Until? / Count?, CreatedAt
+- **MeetingSeriesParticipant** : SeriesId, EmployeeId, Response, Color?
+- **MeetingOccurrenceException** : SeriesId, OriginalStartLocal, IsCancelled, StartAt?, EndAt?, Title?, Description? (occurrence déplacée ou modifiée)
 
 ### Phase 4
 - **Room** : Id, Name, Capacity?, IsActive

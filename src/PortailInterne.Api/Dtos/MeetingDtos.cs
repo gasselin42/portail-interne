@@ -39,6 +39,19 @@ public class CreateMeetingRequest : MeetingFormRequest
 	public string? Color { get; set; }
 }
 
+/// <summary>
+/// Créer une série : les champs d'un meeting (StartAt / EndAt = la première occurrence, en UTC) et la règle.
+/// </summary>
+public class CreateMeetingSeriesRequest : CreateMeetingRequest
+{
+	[Required(ErrorMessage = "La fréquence est obligatoire.")]
+	public RecurrenceFrequency? Frequency { get; set; }
+	public int Interval { get; set; } = 1;
+	public WeekDays? DaysOfWeek { get; set; }
+	public DateOnly? Until { get; set; }
+	public int? Count { get; set; }
+}
+
 public class UpdateMeetingRequest : MeetingFormRequest { }
 
 public class SaveMeetingColorRequest
@@ -64,6 +77,42 @@ public class MeetingResponse
 	public bool IsFlexible { get; set; }
 	public string Color { get; set; } = string.Empty;
 	public ParticipantResponse? MyResponse { get; set; }
+}
+
+/// <summary>
+/// Une série créée, avec les occurrences à problème que l'organisateur a confirmées.
+/// </summary>
+public class MeetingSeriesResponse
+{
+	public int Id { get; set; }
+	public MeetingKind Kind { get; set; }
+	public string Title { get; set; } = string.Empty;
+	public RecurrenceFrequency Frequency { get; set; }
+	public int Interval { get; set; }
+	public WeekDays? DaysOfWeek { get; set; }
+	public DateOnly? Until { get; set; }
+	public int? Count { get; set; }
+	public DateTime FirstStartAt { get; set; }
+	public DateTime FirstEndAt { get; set; }
+	public List<SeriesOccurrenceIssue> Issues { get; set; } = [];
+}
+
+public class SeriesConflictResponse
+{
+	public string Message { get; set; } = string.Empty;
+	public List<SeriesOccurrenceIssue> Occurrences { get; set; } = [];
+}
+
+/// <summary>
+/// Une occurrence de série qui pose problème : congés approuvés, conflits, personnes hors horaire.
+/// </summary>
+public class SeriesOccurrenceIssue
+{
+	public DateTime StartAt { get; set; }
+	public DateTime EndAt { get; set; }
+	public List<string> OnLeave { get; set; } = [];
+	public List<MeetingConflict> Conflicts { get; set; } = [];
+	public List<MeetingOutsideHours> OutsideHours { get; set; } = [];
 }
 
 public class MeetingDetailResponse

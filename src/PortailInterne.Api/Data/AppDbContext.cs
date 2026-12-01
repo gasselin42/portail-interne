@@ -19,6 +19,9 @@ public class AppDbContext : DbContext
 	public DbSet<EmployeePreferences> EmployeePreferences => Set<EmployeePreferences>();
 	public DbSet<Meeting> Meetings => Set<Meeting>();
 	public DbSet<MeetingParticipant> MeetingParticipants => Set<MeetingParticipant>();
+	public DbSet<MeetingSeries> MeetingSeries => Set<MeetingSeries>();
+	public DbSet<MeetingSeriesParticipant> MeetingSeriesParticipants => Set<MeetingSeriesParticipant>();
+	public DbSet<MeetingOccurrenceException> MeetingOccurrenceExceptions => Set<MeetingOccurrenceException>();
 	public DbSet<Notification> Notifications => Set<Notification>();
 	public DbSet<EmployeePrivateInfo> EmployeePrivateInfos => Set<EmployeePrivateInfo>();
 	public DbSet<EmergencyContact> EmergencyContacts => Set<EmergencyContact>();
@@ -301,6 +304,51 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(p => p.EmployeeId)
                 .OnDelete(DeleteBehavior.Restrict);
+		});
+
+		// --- MeetingSeries ---
+		modelBuilder.Entity<MeetingSeries>(entity =>
+		{
+			entity.Property(s => s.Title).HasMaxLength(200);
+			entity.Property(s => s.Description).HasMaxLength(2000);
+			entity.Property(s => s.TimeZoneId).HasMaxLength(100);
+
+			entity.HasOne(s => s.Organizer)
+                .WithMany()
+                .HasForeignKey(s => s.OrganizerId)
+                .OnDelete(DeleteBehavior.Restrict);
+		});
+
+		// --- MeetingSeriesParticipant ---
+		modelBuilder.Entity<MeetingSeriesParticipant>(entity =>
+		{
+			entity.Property(p => p.Color).HasMaxLength(20);
+			entity.HasIndex(p => p.EmployeeId );
+
+			entity.HasKey(p => new { p.SeriesId, p.EmployeeId });
+
+			entity.HasOne(p => p.Series)
+				.WithMany(m => m.Participants)
+				.HasForeignKey(p => p.SeriesId)
+				.OnDelete(DeleteBehavior.Cascade);
+			
+			entity.HasOne(p => p.Employee)
+                .WithMany()
+                .HasForeignKey(p => p.EmployeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+		});
+
+		// --- MeetingOccurrenceException ---
+		modelBuilder.Entity<MeetingOccurrenceException>(entity =>
+		{
+			entity.Property(e => e.Title).HasMaxLength(200);
+			entity.Property(e => e.Description).HasMaxLength(2000);
+			entity.HasIndex(e => new { e.SeriesId, e.OriginalStartLocal }).IsUnique();
+
+			entity.HasOne(e => e.Series)
+                .WithMany(s => s.Exceptions)
+                .HasForeignKey(e => e.SeriesId)
+                .OnDelete(DeleteBehavior.Cascade);
 		});
 
 		// --- Notifications ---
