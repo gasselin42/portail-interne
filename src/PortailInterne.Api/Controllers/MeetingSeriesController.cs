@@ -79,7 +79,7 @@ public class MeetingSeriesController : ControllerBase
 			Participants = [
 				new MeetingSeriesParticipant { EmployeeId = _scope.CallerEmployeeId, Color = request.Color, Response = ParticipantResponse.Accepte },
 				.. participants.Select(p => new MeetingSeriesParticipant { EmployeeId = p.Id }),
-			]	
+			]
 		};
 
 		var seriesError = RecurrenceRules.Validate(series);
@@ -90,7 +90,7 @@ public class MeetingSeriesController : ControllerBase
 		var issues = await _checks.CheckOccurrencesAsync(occurrences, organizer, participants, isTeamMeeting);
 		
 		if (issues.Count > 0 && !request.ConfirmConflicts)
-			return Conflict(new SeriesConflictResponse { Message = $"{issues.Count} occurrence{(issues.Count > 1 ? "s" : "")} pose{(issues.Count > 1 ? "nt" : "")} problème.", Occurrences = issues});
+			return Conflict(MeetingChecks.BuildSeriesConflictResponse(issues));
 		
 		_db.MeetingSeries.Add(series);
 		await _db.SaveChangesAsync();
@@ -118,7 +118,7 @@ public class MeetingSeriesController : ControllerBase
 	/// Une occurrence remise exactement comme la règle perd son exception. 404 si ce n'est pas une occurrence ; 400 si elle a commencé.
 	/// </summary>
 	[HttpPut("{id:int}/occurrence")]
-	public async Task<IActionResult> Update(int id, UpdateOccurrenceRequest request, [FromQuery] DateTime originalStart)
+	public async Task<IActionResult> UpdateOccurrence(int id, UpdateOccurrenceRequest request, [FromQuery] DateTime originalStart)
 	{
 		MeetingSeries? series = await LoadSeriesAsync(id);
 
@@ -219,7 +219,7 @@ public class MeetingSeriesController : ControllerBase
 	/// 400 si elle a commencé.
 	/// </summary>
 	[HttpDelete("{id:int}/occurrence")]
-	public async Task<IActionResult> Delete(int id, [FromQuery] DateTime originalStart)
+	public async Task<IActionResult> DeleteOccurrence(int id, [FromQuery] DateTime originalStart)
 	{
 		MeetingSeries? series = await LoadSeriesAsync(id);
 
@@ -260,6 +260,185 @@ public class MeetingSeriesController : ControllerBase
 		return NoContent();
 	}
 
+	/// <summary>
+	/// Modifie une série. Avec from : « cette occurrence et les suivantes » → l'ancienne s'arrête la veille,
+	/// une nouvelle série commence à from (201 avec la nouvelle). Sans from, ou si from est la 1re occurrence : toute la série (200).
+	/// </summary>
+	[HttpPut("{id:int}")]
+	public async Task<IActionResult> UpdateSeries(int id, UpdateMeetingSeriesRequest request, [FromQuery] DateTime? from)
+	{
+		// 1. Partie commune : charger, droits, from valide et pas commencé (from = 1re occurrence → null)
+		MeetingSeries? series = await LoadSeriesAsync(id);
+
+		if (series is null)
+			return NotFound();
+
+		if (!await CanEditAsync(series))
+		{
+			if (series.Participants.Any(p => p.EmployeeId == _scope.CallerEmployeeId))
+				return Forbid();
+			else
+				return NotFound();
+		}
+
+		if (from is not null)
+		{
+			var occurrence = RecurrenceExpander.Find(series, from!.Value);
+
+			if (occurrence is null)
+				return NotFound();
+			
+			if (occurrence.StartAt <= _time.GetUtcNow().UtcDateTime)
+				return BadRequest(new { message = "Cette occurrence a déjà commencé." });
+
+			if (from == series.FirstStartLocal)
+				from = null;
+		}
+
+		// 2. Partie commune : titre, participants, organisateur, ValidateTimes
+		var title = request.Title.Trim();
+		var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+
+		var start = request.StartAt!.Value;
+		var end = request.EndAt!.Value;
+		var zone = TimeZoneInfo.FindSystemTimeZoneById(series.TimeZoneId);
+
+		var timesError = _checks.ValidateTimes(start, end, zone);
+		if (timesError is not null)
+			return BadRequest(new { message = timesError });
+
+		var organizer = await _checks.LoadPersonAsync(series.OrganizerId);
+		var (participants, error) = await _checks.LoadParticipantsAsync(series.Kind, request, series.OrganizerId);
+
+		if (error is not null)
+			return BadRequest(new { message = error });
+
+		var organizerColor = series.Participants.First(p => p.EmployeeId == series.OrganizerId).Color;
+
+		// La série telle que demandée : la suite (étape 5) ou le remplacement (étape 6)
+		var draft = new MeetingSeries
+		{
+			Kind = series.Kind,
+			Title = title,
+			Description = description,
+			OrganizerId = series.OrganizerId,
+			IsTeamMeeting = series.IsTeamMeeting,
+			IsFlexible = request.IsFlexible,
+			TimeZoneId = series.TimeZoneId,
+			FirstStartLocal = TimeZoneInfo.ConvertTimeFromUtc(start, zone),
+			DurationMinutes = (int)(end - start).TotalMinutes,
+			Frequency = request.Frequency!.Value,
+			Interval = request.Interval,
+			DaysOfWeek = request.DaysOfWeek,
+			Until = request.Until,
+			Count = request.Count,
+			Participants = [
+				new MeetingSeriesParticipant { EmployeeId = series.OrganizerId, Color = organizerColor, Response = ParticipantResponse.Accepte },
+				.. participants.Select(p => new MeetingSeriesParticipant { EmployeeId = p.Id }),
+			],
+		};
+
+		return from is not null
+			? await SplitAsync(series, draft, from.Value, request.ConfirmConflicts, organizer, participants)
+			: BadRequest(new { message = "Pas encore disponible." });
+
+		// 	: await ReplaceAsync(series, request, organizer, participants);           // étape 6
+	}
+
+	/// <summary>
+	/// Annule une série. Avec from : les occurrences à partir de from (l'ancienne s'arrête la veille).
+	/// Sans from, ou si from est la 1re occurrence : toute la série.
+	/// </summary>
+	[HttpDelete("{id:int}")]
+	public async Task<IActionResult> DeleteSeries(int id, [FromQuery] DateTime? from)
+	{
+		// Même partie commune 1 ; puis couper (from) ou supprimer (sans from)
+		MeetingSeries? series = await LoadSeriesAsync(id);
+
+		if (series is null)
+			return NotFound();
+
+		if (!await CanEditAsync(series))
+		{
+			if (series.Participants.Any(p => p.EmployeeId == _scope.CallerEmployeeId))
+				return Forbid();
+			else
+				return NotFound();
+		}
+
+		if (from is not null)
+		{
+			var occurrence = RecurrenceExpander.Find(series, from!.Value);
+
+			if (occurrence is null)
+				return NotFound();
+			
+			if (occurrence.StartAt <= _time.GetUtcNow().UtcDateTime)
+				return BadRequest(new { message = "Cette occurrence a déjà commencé." });
+
+			if (from == series.FirstStartLocal)
+				from = null;
+		}
+
+		if (from is not null)
+		{
+			series.Until = DateOnly.FromDateTime(from!.Value).AddDays(-1);
+			series.Count = null;
+			series.Exceptions.RemoveAll(e => e.OriginalStartLocal >= from);
+		}
+		else
+			_db.MeetingSeries.Remove(series);
+
+		await _db.SaveChangesAsync();
+
+		return NoContent();
+	}
+
+	/// <summary>
+	/// « Cette occurrence et les suivantes » : newSeries (la suite, déjà construite) est vérifiée sur 12 mois (409 sauf confirmation),
+	/// puis l'ancienne série s'arrête la veille de from et ses exceptions à partir de from passent à la suite ou disparaissent.
+	/// 201 avec la nouvelle série.
+	/// </summary>
+	private async Task<IActionResult> SplitAsync(MeetingSeries series, MeetingSeries newSeries, DateTime from, bool confirmConflicts, PersonInfo organizer, List<PersonInfo> participants)
+	{
+		if (DateOnly.FromDateTime(newSeries.FirstStartLocal) < DateOnly.FromDateTime(from))
+			return BadRequest(new { message = "La suite ne peut pas commencer avant l'occurrence choisie." });
+
+		var rulesError = RecurrenceRules.Validate(newSeries);
+		if (rulesError is not null)
+			return BadRequest(new { message = rulesError });
+
+		var start = RecurrenceExpander.ToUtc(newSeries.FirstStartLocal, TimeZoneInfo.FindSystemTimeZoneById(series.TimeZoneId));
+		var occurrences = RecurrenceExpander.Expand(newSeries, start, start.AddMonths(12));
+		var issues = await _checks.CheckOccurrencesAsync(occurrences, organizer, participants, newSeries.IsTeamMeeting);
+
+		if (issues.Count > 0 && !confirmConflicts)
+			return Conflict(MeetingChecks.BuildSeriesConflictResponse(issues));
+
+		series.Until = DateOnly.FromDateTime(from).AddDays(-1);
+		series.Count = null;
+
+		TransferExceptions(series, newSeries, from);
+
+		_db.MeetingSeries.Add(newSeries);
+		await _db.SaveChangesAsync();
+
+		return Created($"api/meeting-series/{newSeries.Id}", new MeetingSeriesResponse
+		{
+			Id = newSeries.Id,
+			Kind = newSeries.Kind,
+			Title = newSeries.Title,
+			Frequency = newSeries.Frequency,
+			Interval = newSeries.Interval,
+			DaysOfWeek = newSeries.DaysOfWeek,
+			Until = newSeries.Until,
+			Count = newSeries.Count,
+			FirstStartAt = occurrences[0].StartAt,
+			FirstEndAt = occurrences[0].EndAt,
+			Issues = issues
+		});
+	}
+
 	/// <summary>La série avec ses exceptions, son organisateur et ses participants (employé et site), suivie pour être modifiée.</summary>
 	private async Task<MeetingSeries?> LoadSeriesAsync(int id)
 	{
@@ -277,4 +456,43 @@ public class MeetingSeriesController : ControllerBase
 	{
 		return series.OrganizerId == _scope.CallerEmployeeId || (series.Kind == MeetingKind.Meeting && await _scope.CanAdministerSiteAsync(series.Organizer.SiteId));
 	}
+
+	/// <summary>
+	/// Coupe d'une série : les exceptions de l'ancienne à partir de from passent à la nouvelle ou disparaissent.
+	/// Une annulation passe si la nouvelle règle produit encore cette date ; une occurrence déplacée ou renommée
+	/// passe seulement si la règle et l'heure n'ont pas changé. Une exception qui passe ne garde que ses différences.
+	/// </summary>
+	private static void TransferExceptions(MeetingSeries oldSeries, MeetingSeries newSeries, DateTime from)
+	{
+		var sameSchedule = SameSchedule(oldSeries, newSeries);
+
+		foreach (var exception in oldSeries.Exceptions.Where(e => e.OriginalStartLocal >= from).ToList())
+		{
+			oldSeries.Exceptions.Remove(exception);
+
+			// Transférer l'exception de l'ancienne à la nouvelle série
+			// -> Une exception passe seulement si la nouvelle série a encore cette occurrence ;
+			// -> Et, si c'est une occurrence déplacée ou renommée, seulement si l'horaire n'a pas changé.
+			var keep = RecurrenceExpander.Find(newSeries, exception.OriginalStartLocal) is not null
+				&& (exception.IsCancelled || sameSchedule);
+
+			if (!keep)
+				continue;
+
+			if (exception.Title == newSeries.Title)
+				exception.Title = null;
+			if (exception.Description == newSeries.Description)
+				exception.Description = null;
+
+			newSeries.Exceptions.Add(exception);
+		}
+	}
+
+	/// <summary>Vrai si les deux séries ont la même heure, durée, fréquence, intervalle et jours.</summary>
+	private static bool SameSchedule(MeetingSeries a, MeetingSeries b) =>
+		a.FirstStartLocal.TimeOfDay == b.FirstStartLocal.TimeOfDay
+		&& a.DurationMinutes == b.DurationMinutes
+		&& a.Frequency == b.Frequency
+		&& a.Interval == b.Interval
+		&& a.DaysOfWeek == b.DaysOfWeek;
 }

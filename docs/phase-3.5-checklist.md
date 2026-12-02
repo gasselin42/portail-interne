@@ -25,7 +25,7 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
   - [x] Validation : au moins une occurrence, intervalle ≥ 1, jours choisis pour une hebdomadaire
   - [x] R6–R8 et horaire effectif vérifiés sur chaque occurrence de l’horizon ; occurrences en conflit listées dans la réponse
 - [x] 4. Modifier / annuler **cette occurrence** (exception)
-- [ ] 5. Modifier / annuler **cette occurrence et les suivantes** (la série est coupée en deux)
+- [x] 5. Modifier / annuler **cette occurrence et les suivantes** (la série est coupée en deux)
 - [ ] 6. Modifier / annuler **toute la série** (exceptions : voir les décisions ci-dessous)
 - [ ] 7. Endpoint calendrier et libre / occupé : occurrences incluses, mélangées aux meetings simples
 - [ ] 8. Notifications : participants avertis d’une série créée, modifiée ou annulée
@@ -73,3 +73,4 @@ _(À remplir au fil de l’eau)_
   - « Toute la série » : les **annulations** restent toujours ; les occurrences **déplacées** restent si seuls le titre, la description ou les participants changent ; si la règle ou l’heure change, elles reprennent l’horaire de la série (avertissement avant d’enregistrer)
   - Les **blocs personnels** peuvent aussi être récurrents (même mécanique, sans participants ni notifications)
 - À faire à l’étape 7 (2026-12-01) : `LoadOverlapsAsync` ne lit encore que les meetings simples. Lui faire lire aussi les séries des personnes (occurrences calculées sur la fenêtre) ; création de série, occurrence modifiée et meeting simple en profiteront tous. Prévoir d’**exclure l’occurrence modifiée** elle-même (équivalent de `excludeMeetingId` : série + `OriginalStartLocal`)
+- À trancher à l’étape 6 : supprimer « toute la série » alors qu’elle a déjà commencé effacerait aussi les réunions passées du calendrier

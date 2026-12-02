@@ -13,31 +13,13 @@ public class MeetingSeries
 	public string? Description { get; set; }
 	public bool IsTeamMeeting { get; set; }
 	public bool IsFlexible { get; set; }
-	/// <summary>
-	/// Le fuseau de l'organisateur à la création : la série suit son heure locale (10h reste 10h).
-	/// </summary>
 	public string TimeZoneId { get; set; } = string.Empty;
-	/// <summary>
-	/// Le début de la première occurrence, en heure locale de TimeZoneId (Kind Unspecified).
-	/// </summary>
 	public DateTime FirstStartLocal { get; set; }
 	public int DurationMinutes { get; set; }
 	public RecurrenceFrequency Frequency { get; set; }
-	/// <summary>
-	/// 1 = chaque jour / semaine / mois ; 2 = un sur deux, etc.
-	/// </summary>
 	public int Interval { get; set; }
-	/// <summary>
-	/// Hebdomadaire seulement : les jours choisis, combinés (lundi + jeudi = 9).
-	/// </summary>
 	public WeekDays? DaysOfWeek { get; set; }
-	/// <summary>
-	/// Dernier jour possible, inclus. Au plus un de Until et Count ; aucun des deux = série sans fin.
-	/// </summary>
 	public DateOnly? Until { get; set; }
-	/// <summary>
-	/// Nombre d'occurrences (pas de semaines) ; une occurrence annulée compte quand même.
-	/// </summary>
 	public int? Count { get; set; }
 	public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 	public List<MeetingSeriesParticipant> Participants { get; set; } = [];

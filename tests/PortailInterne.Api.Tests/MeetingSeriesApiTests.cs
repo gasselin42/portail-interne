@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Net.Http.Json;
 using PortailInterne.Api.Dtos;
@@ -12,6 +13,7 @@ namespace PortailInterne.Api.Tests;
 /// à problème, puis création si ConfirmConflicts ; un congé approuvé est signalé, il ne bloque pas (décision 2026-11-30).
 /// Validation de la règle : RecurrenceRules.Validate.
 /// Étape 4 : PUT et DELETE /api/meeting-series/{id}/occurrence?originalStart=… modifient ou annulent une seule occurrence (exception).
+/// Étape 5 : PUT et DELETE /api/meeting-series/{id}?from=… coupent la série (cette occurrence et les suivantes) ; DELETE sans from la supprime.
 /// « Maintenant » = mercredi 14 octobre 2026, 16 h UTC (midi à Montréal, UTC−4 ; heure normale, UTC−5, dès le 1er novembre).
 /// </summary>
 public class MeetingSeriesApiTests
@@ -620,6 +622,293 @@ public class MeetingSeriesApiTests
 		Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
 	}
 
+	// ─── Étape 5 : cette occurrence et les suivantes ───────────────────────
+
+	[Fact]
+	public async Task Couper_une_serie_arrete_l_ancienne_la_veille_et_cree_la_suite()
+	{
+		using var api = new ApiFactory().Start();
+		var team = api.Team;
+		var sam = await api.LoginAsync("sam@test.local");
+		var id = await CreateSeriesAsync(sam, [team.Jane.Id], color: "teal");
+
+		// À partir du lundi 9 novembre : 14 h au lieu de 10 h (19 h UTC, heure normale), titre changé, 5 occurrences.
+		var res = await sam.PutAsJsonAsync(SeriesUrl(id, "2026-11-09T10:00:00"),
+			SeriesEdit([team.Jane.Id], title: "Revue (après-midi)", start: "2026-11-09T19:00:00Z", end: "2026-11-09T20:30:00Z", count: 5));
+		var created = (await res.Content.ReadFromJsonAsync<MeetingSeriesResponse>())!;
+
+		Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+		Assert.NotEqual(id, created.Id);
+		Assert.Equal(("Revue (après-midi)", 5), (created.Title, created.Count));
+		Assert.Equal((Utc(2026, 11, 9, 19), new DateTime(2026, 11, 9, 20, 30, 0, DateTimeKind.Utc)), (created.FirstStartAt, created.FirstEndAt));
+
+		api.WithDb(db =>
+		{
+			var old = db.MeetingSeries.Single(s => s.Id == id);
+			Assert.Equal((new DateOnly(2026, 11, 8), (int?)null), (old.Until, old.Count)); // la veille ; le nombre remplacé par la date
+			Assert.Equal("Revue", old.Title);
+
+			var next = db.MeetingSeries.Single(s => s.Id == created.Id);
+			Assert.Equal(new DateTime(2026, 11, 9, 14, 0, 0), next.FirstStartLocal);
+			Assert.Equal(90, next.DurationMinutes);
+			Assert.Equal(team.Sam.Id, next.OrganizerId);
+
+			var organizer = db.MeetingSeriesParticipants.Single(p => p.SeriesId == created.Id && p.EmployeeId == team.Sam.Id);
+			Assert.Equal((ParticipantResponse.Accepte, "teal"), (organizer.Response, organizer.Color)); // couleur reprise
+		});
+	}
+
+	[Fact]
+	public async Task Apres_la_coupe_les_occurrences_passees_restent_inchangees()
+	{
+		using var api = new ApiFactory().Start();
+		var team = api.Team;
+		var sam = await api.LoginAsync("sam@test.local");
+		var id = await CreateSeriesAsync(sam, [team.Jane.Id]);
+
+		await sam.PutAsJsonAsync(SeriesUrl(id, "2026-11-09T10:00:00"),
+			SeriesEdit([team.Jane.Id], start: "2026-11-09T19:00:00Z", end: "2026-11-09T20:00:00Z", count: 5));
+
+		api.WithDb(db =>
+		{
+			var all = db.MeetingSeries.Include(s => s.Exceptions).ToList()
+				.SelectMany(s => RecurrenceExpander.Expand(s, Utc(2026, 10, 1, 0), Utc(2027, 3, 1, 0)))
+				.OrderBy(o => o.StartAt)
+				.Select(o => o.StartAt)
+				.ToList();
+
+			// 10 lundis au total : 3 à 10 h (19, 26 oct., 2 nov.), puis 5 à 14 h dès le 9 nov. ; le 10e lundi d'origine n'existe plus.
+			Assert.Equal(
+				[Utc(2026, 10, 19, 14), Utc(2026, 10, 26, 14), Utc(2026, 11, 2, 15),
+				 Utc(2026, 11, 9, 19), Utc(2026, 11, 16, 19), Utc(2026, 11, 23, 19), Utc(2026, 11, 30, 19), Utc(2026, 12, 7, 19)],
+				all);
+		});
+	}
+
+	[Fact]
+	public async Task Avec_le_meme_horaire_les_exceptions_de_la_suite_passent_a_la_nouvelle_serie()
+	{
+		using var api = new ApiFactory().Start();
+		var team = api.Team;
+		var sam = await api.LoginAsync("sam@test.local");
+		var id = await CreateSeriesAsync(sam, [team.Jane.Id]);
+		await sam.DeleteAsync(OccurrenceUrl(id, "2026-10-26T10:00:00"));                                               // avant la coupe
+		await sam.DeleteAsync(OccurrenceUrl(id, "2026-11-16T10:00:00"));                                               // annulée après
+		await sam.PutAsJsonAsync(OccurrenceUrl(id, "2026-11-23T10:00:00"), Occurrence(title: "Spéciale", start: "2026-11-23T15:00:00Z", end: "2026-11-23T16:00:00Z")); // renommée après
+
+		// Même règle et même heure ; seul le titre de la série change.
+		var res = await sam.PutAsJsonAsync(SeriesUrl(id, "2026-11-09T10:00:00"),
+			SeriesEdit([team.Jane.Id], title: "Nouveau titre", start: "2026-11-09T15:00:00Z", end: "2026-11-09T16:00:00Z", count: 7));
+		var created = (await res.Content.ReadFromJsonAsync<MeetingSeriesResponse>())!;
+
+		Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+		api.WithDb(db =>
+		{
+			Assert.Equal([new DateTime(2026, 10, 26, 10, 0, 0)],
+				db.MeetingOccurrenceExceptions.Where(e => e.SeriesId == id).Select(e => e.OriginalStartLocal));
+
+			var moved = db.MeetingOccurrenceExceptions.Where(e => e.SeriesId == created.Id).OrderBy(e => e.OriginalStartLocal).ToList();
+			Assert.Equal([new DateTime(2026, 11, 16, 10, 0, 0), new DateTime(2026, 11, 23, 10, 0, 0)], moved.Select(e => e.OriginalStartLocal));
+			Assert.True(moved[0].IsCancelled);
+			Assert.Equal("Spéciale", moved[1].Title);
+		});
+	}
+
+	[Fact]
+	public async Task Si_l_heure_change_les_exceptions_de_la_suite_disparaissent()
+	{
+		using var api = new ApiFactory().Start();
+		var team = api.Team;
+		var sam = await api.LoginAsync("sam@test.local");
+		var id = await CreateSeriesAsync(sam, [team.Jane.Id]);
+		await sam.DeleteAsync(OccurrenceUrl(id, "2026-11-16T10:00:00"));
+		await sam.PutAsJsonAsync(OccurrenceUrl(id, "2026-11-23T10:00:00"), Occurrence(title: "Spéciale"));
+
+		// 14 h au lieu de 10 h : le 23 nov. reprend l'horaire de la suite ; l'annulation du 16 nov. est perdue,
+		// car la nouvelle règle ne produit plus de début à 10 h ce jour-là.
+		var res = await sam.PutAsJsonAsync(SeriesUrl(id, "2026-11-09T10:00:00"),
+			SeriesEdit([team.Jane.Id], start: "2026-11-09T19:00:00Z", end: "2026-11-09T20:00:00Z", count: 7));
+		var created = (await res.Content.ReadFromJsonAsync<MeetingSeriesResponse>())!;
+
+		Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+		api.WithDb(db => Assert.False(db.MeetingOccurrenceExceptions.Any()));
+	}
+
+	[Fact]
+	public async Task Si_les_jours_changent_a_la_meme_heure_seules_les_annulations_passent()
+	{
+		using var api = new ApiFactory().Start();
+		var team = api.Team;
+		var sam = await api.LoginAsync("sam@test.local");
+		var id = await CreateSeriesAsync(sam, [team.Jane.Id]);
+		await sam.DeleteAsync(OccurrenceUrl(id, "2026-11-16T10:00:00"));
+		await sam.PutAsJsonAsync(OccurrenceUrl(id, "2026-11-23T10:00:00"), Occurrence(title: "Spéciale"));
+
+		// Lundi et mercredi, toujours à 10 h : la règle change, l'annulation du 16 nov. passe, le titre spécial du 23 disparaît.
+		var body = new
+		{
+			title = "Revue",
+			startAt = "2026-11-09T15:00:00Z",
+			endAt = "2026-11-09T16:00:00Z",
+			participantIds = new[] { team.Jane.Id },
+			frequency = RecurrenceFrequency.Weekly,
+			interval = 1,
+			daysOfWeek = (int)(WeekDays.Monday | WeekDays.Wednesday),
+			count = 8,
+		};
+		var res = await sam.PutAsJsonAsync(SeriesUrl(id, "2026-11-09T10:00:00"), body);
+		var created = (await res.Content.ReadFromJsonAsync<MeetingSeriesResponse>())!;
+
+		Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+		api.WithDb(db =>
+		{
+			var exception = db.MeetingOccurrenceExceptions.Single();
+			Assert.Equal((created.Id, new DateTime(2026, 11, 16, 10, 0, 0), true), (exception.SeriesId, exception.OriginalStartLocal, exception.IsCancelled));
+		});
+	}
+
+	[Fact]
+	public async Task Couper_a_la_premiere_occurrence_n_est_pas_encore_disponible()
+	{
+		using var api = new ApiFactory().Start();
+		var team = api.Team;
+		var sam = await api.LoginAsync("sam@test.local");
+		var id = await CreateSeriesAsync(sam, [team.Jane.Id]);
+
+		// from = 1re occurrence → « toute la série » (étape 6)
+		var res = await sam.PutAsJsonAsync(SeriesUrl(id, "2026-10-19T10:00:00"), SeriesEdit([team.Jane.Id], start: "2026-10-19T14:00:00Z", end: "2026-10-19T15:00:00Z"));
+
+		Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+		api.WithDb(db => Assert.Single(db.MeetingSeries));
+	}
+
+	[Fact]
+	public async Task La_suite_ne_peut_pas_commencer_avant_l_occurrence_choisie()
+	{
+		using var api = new ApiFactory().Start();
+		var team = api.Team;
+		var sam = await api.LoginAsync("sam@test.local");
+		var id = await CreateSeriesAsync(sam, [team.Jane.Id]);
+
+		var res = await sam.PutAsJsonAsync(SeriesUrl(id, "2026-11-09T10:00:00"),
+			SeriesEdit([team.Jane.Id], start: "2026-11-02T15:00:00Z", end: "2026-11-02T16:00:00Z"));
+
+		Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+		Assert.Equal("La suite ne peut pas commencer avant l'occurrence choisie.", await Message(res));
+		api.WithDb(db => Assert.Null(db.MeetingSeries.Single().Until));
+	}
+
+	[Fact]
+	public async Task Un_conflit_de_la_suite_donne_un_409_et_ne_coupe_rien()
+	{
+		using var api = new ApiFactory().Start();
+		var team = api.Team;
+		var sam = await api.LoginAsync("sam@test.local");
+		var id = await CreateSeriesAsync(sam, [team.Jane.Id]);
+		api.WithDb(db => db.LeaveRequests.Add(Leave(team.Jane, new DateTime(2026, 11, 16))));
+
+		var refused = await sam.PutAsJsonAsync(SeriesUrl(id, "2026-11-09T10:00:00"),
+			SeriesEdit([team.Jane.Id], start: "2026-11-09T19:00:00Z", end: "2026-11-09T20:00:00Z", count: 5));
+		var conflict = (await refused.Content.ReadFromJsonAsync<SeriesConflictResponse>())!;
+
+		Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+		Assert.Equal(["Jane Test"], Assert.Single(conflict.Occurrences).OnLeave);
+		api.WithDb(db =>
+		{
+			Assert.Single(db.MeetingSeries);
+			Assert.Null(db.MeetingSeries.Single().Until);
+		});
+
+		var confirmed = await sam.PutAsJsonAsync(SeriesUrl(id, "2026-11-09T10:00:00"),
+			SeriesEdit([team.Jane.Id], start: "2026-11-09T19:00:00Z", end: "2026-11-09T20:00:00Z", count: 5, confirmConflicts: true));
+
+		Assert.Equal(HttpStatusCode.Created, confirmed.StatusCode);
+	}
+
+	[Fact]
+	public async Task L_admin_qui_coupe_la_serie_garde_l_organisateur()
+	{
+		using var api = new ApiFactory().Start();
+		var team = api.Team;
+		var sam = await api.LoginAsync("sam@test.local");
+		var id = await CreateSeriesAsync(sam, [team.Jane.Id]);
+		var alex = await api.LoginAsync("alex@test.local");
+
+		var res = await alex.PutAsJsonAsync(SeriesUrl(id, "2026-11-09T10:00:00"),
+			SeriesEdit([team.Jane.Id], start: "2026-11-09T19:00:00Z", end: "2026-11-09T20:00:00Z", count: 5));
+		var created = (await res.Content.ReadFromJsonAsync<MeetingSeriesResponse>())!;
+
+		Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+		api.WithDb(db =>
+		{
+			Assert.Equal(team.Sam.Id, db.MeetingSeries.Single(s => s.Id == created.Id).OrganizerId);
+			Assert.Equal([team.Sam.Id, team.Jane.Id],
+				db.MeetingSeriesParticipants.Where(p => p.SeriesId == created.Id).OrderBy(p => p.EmployeeId).Select(p => p.EmployeeId));
+		});
+	}
+
+	[Theory]
+	[InlineData("2026-11-10T10:00:00", HttpStatusCode.NotFound)]   // pas une occurrence
+	[InlineData("jane", HttpStatusCode.Forbidden)]                 // participante
+	public async Task Couper_refuse_une_date_invalide_ou_un_participant(string fromOrCaller, HttpStatusCode expected)
+	{
+		using var api = new ApiFactory().Start();
+		var team = api.Team;
+		var sam = await api.LoginAsync("sam@test.local");
+		var id = await CreateSeriesAsync(sam, [team.Jane.Id]);
+		var caller = fromOrCaller == "jane" ? await api.LoginAsync("jane@test.local") : sam;
+		var from = fromOrCaller == "jane" ? "2026-11-09T10:00:00" : fromOrCaller;
+
+		var put = await caller.PutAsJsonAsync(SeriesUrl(id, from), SeriesEdit([team.Jane.Id], start: "2026-11-09T19:00:00Z", end: "2026-11-09T20:00:00Z"));
+		var delete = await caller.DeleteAsync(SeriesUrl(id, from));
+
+		Assert.Equal(expected, put.StatusCode);
+		Assert.Equal(expected, delete.StatusCode);
+	}
+
+	[Fact]
+	public async Task Annuler_les_suivantes_coupe_la_serie_et_retire_les_exceptions_d_apres()
+	{
+		using var api = new ApiFactory().Start();
+		var team = api.Team;
+		var sam = await api.LoginAsync("sam@test.local");
+		var id = await CreateSeriesAsync(sam, [team.Jane.Id]);
+		await sam.DeleteAsync(OccurrenceUrl(id, "2026-10-26T10:00:00"));
+		await sam.DeleteAsync(OccurrenceUrl(id, "2026-11-16T10:00:00"));
+
+		var res = await sam.DeleteAsync(SeriesUrl(id, "2026-11-09T10:00:00"));
+
+		Assert.Equal(HttpStatusCode.NoContent, res.StatusCode);
+		api.WithDb(db =>
+		{
+			var series = db.MeetingSeries.Single();
+			Assert.Equal((new DateOnly(2026, 11, 8), (int?)null), (series.Until, series.Count));
+			Assert.Equal([new DateTime(2026, 10, 26, 10, 0, 0)], db.MeetingOccurrenceExceptions.Select(e => e.OriginalStartLocal));
+		});
+	}
+
+	[Theory]
+	[InlineData(null)]
+	[InlineData("2026-10-19T10:00:00")] // la 1re occurrence = toute la série
+	public async Task Annuler_toute_la_serie_la_supprime_avec_ses_participants_et_exceptions(string? from)
+	{
+		using var api = new ApiFactory().Start();
+		var team = api.Team;
+		var sam = await api.LoginAsync("sam@test.local");
+		var id = await CreateSeriesAsync(sam, [team.Jane.Id]);
+		await sam.DeleteAsync(OccurrenceUrl(id, "2026-10-26T10:00:00"));
+
+		var res = await sam.DeleteAsync(SeriesUrl(id, from));
+
+		Assert.Equal(HttpStatusCode.NoContent, res.StatusCode);
+		api.WithDb(db =>
+		{
+			Assert.False(db.MeetingSeries.Any());
+			Assert.False(db.MeetingSeriesParticipants.Any());
+			Assert.False(db.MeetingOccurrenceExceptions.Any());
+		});
+	}
+
 	// ─── Outils ────────────────────────────────────────────────────────────
 
 	/// <summary>Une série hebdomadaire : par défaut chaque lundi de 10 h à 11 h à Montréal, dès le lundi 19 octobre (14 h → 15 h UTC).</summary>
@@ -665,12 +954,35 @@ public class MeetingSeriesApiTests
 	};
 
 	/// <summary>Crée une série hebdomadaire de 10 lundis (10 h → 11 h à Montréal, dès le 19 octobre) et rend son id.</summary>
-	private static async Task<int> CreateSeriesAsync(HttpClient client, int[] participantIds, MeetingKind kind = MeetingKind.Meeting)
+	private static async Task<int> CreateSeriesAsync(HttpClient client, int[] participantIds, MeetingKind kind = MeetingKind.Meeting, string? color = null)
 	{
-		var res = await client.PostAsJsonAsync("/api/meeting-series", Weekly(participantIds, kind: kind, count: 10));
+		var res = await client.PostAsJsonAsync("/api/meeting-series", Weekly(participantIds, kind: kind, count: 10, color: color));
 		Assert.Equal(HttpStatusCode.Created, res.StatusCode);
 		return (await res.Content.ReadFromJsonAsync<MeetingSeriesResponse>())!.Id;
 	}
+
+	private static string SeriesUrl(int seriesId, string? from) =>
+		from is null ? $"/api/meeting-series/{seriesId}" : $"/api/meeting-series/{seriesId}?from={from}";
+
+	/// <summary>Le corps d'un PUT de série : hebdomadaire le lundi, par défaut sans fin.</summary>
+	private static object SeriesEdit(
+		int[] participantIds,
+		string title = "Revue",
+		string start = "2026-11-09T15:00:00Z",
+		string end = "2026-11-09T16:00:00Z",
+		int? count = null,
+		bool confirmConflicts = false) => new
+	{
+		title,
+		startAt = start,
+		endAt = end,
+		participantIds,
+		confirmConflicts,
+		frequency = RecurrenceFrequency.Weekly,
+		interval = 1,
+		daysOfWeek = (int)WeekDays.Monday,
+		count,
+	};
 
 	private static string OccurrenceUrl(int seriesId, string originalStart) =>
 		$"/api/meeting-series/{seriesId}/occurrence?originalStart={originalStart}";
