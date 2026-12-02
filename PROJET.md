@@ -372,6 +372,25 @@ Phase 5 : **temps réel** (SignalR) — la cloche se met à jour sans recharger 
 
 ---
 
+### Jalon — Démo publique
+
+**Objectif :** une personne qui découvre le projet (ex. recruteur) le teste en ligne en 30 secondes, sans rien installer.
+
+Après la phase 5 : la démo montre congés, meetings, ressources et portail IT. Prérequis : phase 3.1 (aucune coordonnée personnelle visible dans l’annuaire). Mise à jour à chaque phase suivante.
+
+**Inclus :**
+- Hébergement en ligne (HTTPS) de l’API et de React
+- Mode démo (configuration) : bandeau « Démo », boutons « Se connecter comme Employé / Manager / Admin » sur la page de connexion
+- Données de démo générées **par rapport à aujourd’hui** (le calendrier n’est jamais vide), remises à zéro chaque nuit
+- Actions bloquées en démo : mot de passe, rôle et désactivation des comptes de démo
+
+**Critères de done :**
+- [ ] Lien public → connecté en un clic avec chaque rôle
+- [ ] Le calendrier de la semaine courante contient des congés et des meetings
+- [ ] Le lendemain, les modifications d’un visiteur ont disparu
+
+---
+
 ### Phase 6 — Continuité
 
 **Objectif :** le portail continue de fonctionner quand quelqu’un s’absente ou quitte l’entreprise.
@@ -386,25 +405,6 @@ Phase 5 : **temps réel** (SignalR) — la cloche se met à jour sans recharger 
 - [ ] Manager en congé : son remplaçant approuve les demandes de l’équipe, sauf les siennes
 - [ ] Sans remplaçant : l’Admin du site est notifié de la demande en attente
 - [ ] Date de départ atteinte : connexion refusée, plus dans aucun meeting futur, sans action manuelle
-
----
-
-### Jalon — Démo publique
-
-**Objectif :** une personne qui découvre le projet (ex. recruteur) le teste en ligne en 30 secondes, sans rien installer.
-
-Après la phase 3.1 (aucune coordonnée personnelle visible dans l’annuaire) ; les meetings de la phase 3 rendent la démo parlante. Mise à jour à chaque phase.
-
-**Inclus :**
-- Hébergement en ligne (HTTPS) de l’API et de React
-- Mode démo (configuration) : bandeau « Démo », boutons « Se connecter comme Employé / Manager / Admin » sur la page de connexion
-- Données de démo générées **par rapport à aujourd’hui** (le calendrier n’est jamais vide), remises à zéro chaque nuit
-- Actions bloquées en démo : mot de passe, rôle et désactivation des comptes de démo
-
-**Critères de done :**
-- [ ] Lien public → connecté en un clic avec chaque rôle
-- [ ] Le calendrier de la semaine courante contient des congés et des meetings
-- [ ] Le lendemain, les modifications d’un visiteur ont disparu
 
 ---
 
@@ -544,12 +544,12 @@ Les écrans sont côté **React**. L’API expose les routes `/api/...` correspo
 19. Centre de notifications (temps réel)
 20. Base de connaissances : liste / article ; (IT) rédiger un article ; suggestions dans « Nouveau ticket »
 
-### Phase 6
-21. (Manager) Désigner un remplaçant
-22. (Admin du site) Date de départ dans la fiche employé
-
 ### Démo publique
-23. Page de connexion en mode démo (boutons par rôle) + bandeau « Démo »
+21. Page de connexion en mode démo (boutons par rôle) + bandeau « Démo »
+
+### Phase 6
+22. (Manager) Désigner un remplaçant
+23. (Admin du site) Date de départ dans la fiche employé
 
 ---
 
@@ -603,8 +603,8 @@ portail-interne/
 │   ├── phase-3.5-checklist.md
 │   ├── phase-4-checklist.md
 │   ├── phase-5-checklist.md
-│   ├── phase-6-checklist.md
-│   └── demo-publique-checklist.md
+│   ├── demo-publique-checklist.md
+│   └── phase-6-checklist.md
 ├── src/
 │   ├── PortailInterne.Api/        ← ASP.NET Core Web API (.NET)
 │   └── portail-interne-web/       ← React (Vite)
@@ -690,6 +690,7 @@ portail-interne/
 | 2026-11-08 | Calendrier enrichi et détail d’un événement (étapes 14 et 13) : meetings qui se chevauchent affichés côte à côte, couleur de chaque personne ; détail ouvert par `?evenement=ID` depuis la grille ou la vue mois ; couleur personnelle changée dans le détail seulement (jamais dans la modification, qui ne touche pas la couleur des autres, R22) ; modifier / annuler réservés à l’organisateur ou à l’Admin, et seulement avant le début ; la modification réutilise le formulaire de création, sans changer le type, avec l’organisateur de l’événement (pas forcément la personne qui modifie) dans le libre / occupé
 | 2026-11-13 | Fin de la phase 3 (front 14b à 17, bonus) : densité de la grille (Compacte / Normale / Aérée) stockée avec la plage d’heures ; un congé apparaît comme une absence d’une journée dans le libre / occupé (motif caché, R17) ; centre de notifications : page, cloche avec les 5 dernières (lien simple sur mobile), compte de non lues partagé, rafraîchi chaque minute et au retour sur l’onglet ; fermer une modale ouverte par l’URL remplace l’entrée d’historique (le retour arrière ne la rouvre pas) ; tous les `DateTime` sont relus comme UTC par une convention EF, sauf les dates de congé ; R21 aussi au déplacement d’un meeting d’équipe ; réponse des participants : un refus rend libre (conflits et libre / occupé l’ignorent), un changement d’heure remet les réponses en attente, l’organisateur est notifié d’un refus et de son retrait seulement
 | 2026-10-12 | Ajout de la phase 3.5 — Meetings récurrents (occurrences calculées, exceptions stockées, R18)
+| 2026-12-02 | Jalon Démo publique déplacé **après la phase 5** (avant la phase 6) : la démo montre congés, meetings, ressources et portail IT ; la phase 3.1 reste un prérequis
 
 ---
 
@@ -705,8 +706,8 @@ portail-interne/
 | Phase 3.5 — Meetings récurrents | ⏳ |
 | Phase 4 — Ressources | ⏳ |
 | Phase 5 — Helpdesk IT | ⏳ |
-| Phase 6 — Continuité | ⏳ |
 | Jalon — Démo publique | ⏳ |
+| Phase 6 — Continuité | ⏳ |
 
 ---
 

@@ -43,8 +43,8 @@ L’IA m’a servi de mentor : elle propose les étapes et des pistes, puis rév
 | Phase 3.5 | Réunions récurrentes, « Trouver un créneau » | ⏳ À venir |
 | Phase 4 | Réservation de salles et d’équipements | ⏳ À venir |
 | Phase 5 | Portail de demandes TI, base de connaissances, notifications en temps réel | ⏳ À venir |
-| Phase 6 | Continuité : remplaçant d’approbation, date de départ | ⏳ À venir |
 | Jalon | Démo publique en ligne | ⏳ À venir |
+| Phase 6 | Continuité : remplaçant d’approbation, date de départ | ⏳ À venir |
 
 Le détail de chaque phase se trouve dans [PROJET.md](./PROJET.md) et dans les checklists de [docs/](./docs).
 

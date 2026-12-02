@@ -29,6 +29,10 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 - [ ] 10. Notification au demandeur (création / assignation / résolution)
 - [ ] 11. (Optionnel) lier un créneau calendrier au ticket
 - [ ] 12. Autorisation stricte (R9) : employé ≠ console IT
+- [ ] 12a. Équipement défectueux (lien avec la phase 4)
+  - [ ] Ticket lié optionnellement à un équipement (catégorie « Équipement défectueux »)
+  - [ ] L’Agent IT met l’équipement hors service depuis le ticket → crée un `ResourceOutage` (substitution / notifications de la phase 4)
+  - [ ] Ticket résolu → indisponibilité levée, équipement de nouveau réservable
 - [ ] 12b. Base de connaissances : modèle `KnowledgeArticle` + migration
   - [ ] CRUD réservé aux rôles IT ; brouillon / publié ; les employés ne voient que les articles publiés
   - [ ] Recherche insensible aux accents et à la casse (même approche que `TextKey`)
@@ -65,6 +69,7 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 - [ ] Un brouillon d’article est invisible pour un employé
 - [ ] Deux navigateurs : un meeting créé dans l’un fait apparaître la notification dans l’autre sans recharger
 - [ ] Wi-Fi coupé puis rétabli : les notifications reçues entre-temps apparaissent
+- [ ] Ticket « projecteur défectueux » : l’agent le met hors service, il disparaît des ressources libres ; ticket résolu, il revient
 
 ## Bonus
 
