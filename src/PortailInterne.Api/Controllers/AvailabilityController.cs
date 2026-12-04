@@ -18,12 +18,14 @@ public class AvailabilityController : ControllerBase
 	private readonly AppDbContext _db;
 	private readonly EffectiveScheduleService _schedule;
 	private readonly SiteClock _clock;
+	private readonly SeriesOccurrences _series;
 
-	public AvailabilityController(AppDbContext db, EffectiveScheduleService schedule, SiteClock clock)
+	public AvailabilityController(AppDbContext db, EffectiveScheduleService schedule, SiteClock clock, SeriesOccurrences series)
 	{
 		_db = db;
 		_schedule = schedule;
 		_clock = clock;
+		_series = series;
 	}
 
 	[HttpGet]
@@ -78,6 +80,8 @@ public class AvailabilityController : ControllerBase
 
 		var result = new List<EmployeeAvailability>();
 
+		var occurrences = await _series.LoadAsync(ids, windowStart, windowEnd);
+
 		foreach (var employee in employees)
 		{
 			var employeeZone = TimeZoneInfo.FindSystemTimeZoneById(employee.TimeZoneId);
@@ -95,6 +99,8 @@ public class AvailabilityController : ControllerBase
 			availability.Busy.AddRange(days.SelectMany(d => AbsenceSlots(d, employeeZone)));
 			availability.Busy.AddRange(days.SelectMany(d => LeaveSlots(d, employeeZone)));
 			availability.Busy.AddRange(events.Where(e => e.EmployeeId == employee.Id).Select(e => new BusySlot { StartAt = e.StartAt, EndAt = e.EndAt, Kind = e.IsFlexible ? BusyKind.FlexibleBusy : BusyKind.Busy } ));
+			availability.Busy.AddRange(occurrences.Where(o => o.EmployeeId == employee.Id && o.Response != ParticipantResponse.Decline)
+				.Select(o => new BusySlot { StartAt = o.Occurrence.StartAt, EndAt = o.Occurrence.EndAt, Kind = o.Series.IsFlexible ? BusyKind.FlexibleBusy : BusyKind.Busy } ));
 
 			availability.Busy = availability.Busy.OrderBy(b => b.StartAt).ToList();
 

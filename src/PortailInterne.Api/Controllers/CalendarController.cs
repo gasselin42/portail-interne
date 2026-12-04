@@ -19,13 +19,15 @@ public class CalendarController : ControllerBase
 	private readonly EffectiveScheduleService _scheduleService;
 	private readonly LeaveUsageService _leaveUsage;
 	private readonly SiteClock _clock;
+	private readonly SeriesOccurrences _series;
 
-	public CalendarController(AppDbContext db, EffectiveScheduleService scheduleService, LeaveUsageService leaveUsage, SiteClock clock)
+	public CalendarController(AppDbContext db, EffectiveScheduleService scheduleService, LeaveUsageService leaveUsage, SiteClock clock, SeriesOccurrences series)
 	{
 		_db = db;
 		_scheduleService = scheduleService;
 		_leaveUsage = leaveUsage;
 		_clock = clock;
+		_series = series;
 	}
 
 	[HttpGet]
@@ -87,6 +89,12 @@ public class CalendarController : ControllerBase
 				.ToListAsync())
 			.Select(m => MeetingMapping.ToResponse(m.Meeting, m.Color, m.Response))
 			.ToList();
+
+		var occurrences = await _series.LoadAsync([employeeId], fromMidnight, toMidnight);
+		foreach (var occurrence in occurrences)
+			meetings.Add(MeetingMapping.FromOccurrence(occurrence));
+
+		meetings = meetings.OrderBy(m => m.StartAt).ToList();
 
 		return Ok(new CalendarResponse { Days = daysResponse, Leaves = leaves, Meetings = meetings });
 	}

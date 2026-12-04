@@ -27,7 +27,7 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 - [x] 4. Modifier / annuler **cette occurrence** (exception)
 - [x] 5. Modifier / annuler **cette occurrence et les suivantes** (la série est coupée en deux)
 - [x] 6. Modifier / annuler **toute la série** (exceptions : voir les décisions ci-dessous)
-- [ ] 7. Endpoint calendrier et libre / occupé : occurrences incluses, mélangées aux meetings simples
+- [x] 7. Endpoint calendrier et libre / occupé : occurrences incluses, mélangées aux meetings simples
 - [ ] 8. Notifications : participants avertis d’une série créée, modifiée ou annulée
 - [ ] 9. Autorisation : organisateur ou Admin pour modifier ; participants en lecture
 - [ ] 9b. Endpoint **Trouver un créneau** (R27) : participants + durée → 3 premiers créneaux sur 14 jours
@@ -86,7 +86,7 @@ _(À remplir au fil de l’eau)_
   - Horizon de vérification des conflits : **12 mois** (série sans fin ou plus longue)
   - « Toute la série » : les **annulations** restent toujours ; les occurrences **déplacées** restent si seuls le titre, la description ou les participants changent ; si la règle ou l’heure change, elles reprennent l’horaire de la série (avertissement avant d’enregistrer)
   - Les **blocs personnels** peuvent aussi être récurrents (même mécanique, sans participants ni notifications)
-- À faire à l’étape 7 (2026-12-01) : `LoadOverlapsAsync` ne lit encore que les meetings simples. Lui faire lire aussi les séries des personnes (occurrences calculées sur la fenêtre) ; création de série, occurrence modifiée et meeting simple en profiteront tous. Prévoir d’**exclure l’occurrence modifiée** elle-même (équivalent de `excludeMeetingId` : série + `OriginalStartLocal`)
+- Fait à l’étape 7 (2026-12-04) : `LoadOverlapsAsync` lit aussi les occurrences (service `SeriesOccurrences`), avec exclusion de la série ou de l’occurrence modifiée. À l’étape 8 : les avis de priorité (`AddPriorityNotices`) ignorent encore les occurrences ; `AbsenceNotifier` ne voit pas encore les séries
 - Décisions (2026-12-01), série **déjà commencée** :
   - « Annuler toute la série » : le passé reste ; on coupe à la prochaine occurrence à venir. Pas encore commencée : supprimée
   - « Modifier toute la série » : titre ou description seulement → sur place, passé compris (corriger une faute) ; heure, règle ou **participants** → coupée à la prochaine occurrence à venir (le passé garde son heure et ses participants). Pas encore commencée : modifiée sur place

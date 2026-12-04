@@ -167,7 +167,7 @@ public class MeetingSeriesController : ControllerBase
 			
 			List<PersonInfo> everyone = [organizer, .. participants];
 			
-			var overlaps = await _checks.LoadOverlapsAsync(everyone, start, end);
+			var overlaps = await _checks.LoadOverlapsAsync(everyone, start, end, excludeOccurrence: (series.Id, originalStart));
 			var conflicts = MeetingChecks.FindConflicts(overlaps, everyone, series.IsTeamMeeting);
 			var outsideHours = await _checks.FindOutsideHoursAsync(participants, start, end);
 
@@ -457,7 +457,7 @@ public class MeetingSeriesController : ControllerBase
 
 		var start = RecurrenceExpander.ToUtc(newSeries.FirstStartLocal, TimeZoneInfo.FindSystemTimeZoneById(series.TimeZoneId));
 		var occurrences = RecurrenceExpander.Expand(newSeries, start, start.AddMonths(12));
-		var issues = await _checks.CheckOccurrencesAsync(occurrences, organizer, participants, newSeries.IsTeamMeeting);
+		var issues = await _checks.CheckOccurrencesAsync(occurrences, organizer, participants, newSeries.IsTeamMeeting, excludeSeriesId: series.Id);
 
 		if (issues.Count > 0 && !confirmConflicts)
 			return Conflict(MeetingChecks.BuildSeriesConflictResponse(issues));
@@ -545,7 +545,7 @@ public class MeetingSeriesController : ControllerBase
 			var start = RecurrenceExpander.ToUtc(series.FirstStartLocal, zone);
 			var occurrences = RecurrenceExpander.Expand(series, start, start.AddMonths(12));
 
-			issues = await _checks.CheckOccurrencesAsync(occurrences, organizer, participants, draft.IsTeamMeeting);
+			issues = await _checks.CheckOccurrencesAsync(occurrences, organizer, participants, draft.IsTeamMeeting, excludeSeriesId: series.Id);
 
 			if (issues.Count > 0 && !confirmConflicts)
 				return Conflict(MeetingChecks.BuildSeriesConflictResponse(issues));

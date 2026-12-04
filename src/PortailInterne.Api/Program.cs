@@ -30,6 +30,7 @@ builder.Services.AddScoped<AccessScope>();
 builder.Services.AddScoped<LeaveUsageService>();
 builder.Services.AddScoped<EffectiveScheduleService>();
 builder.Services.AddScoped<MeetingChecks>();
+builder.Services.AddScoped<SeriesOccurrences>();
 builder.Services.AddScoped<AbsenceNotifier>();
 
 builder.Services.AddScoped<AbsenceWatcher>();

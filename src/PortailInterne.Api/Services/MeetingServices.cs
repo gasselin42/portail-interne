@@ -109,4 +109,24 @@ public static class MeetingMapping
 			MyResponse = response
 		};
 	}
+
+	public static MeetingResponse FromOccurrence(ParticipantOccurrence o)
+	{
+		return new MeetingResponse
+		{
+			Id = 0,
+			SeriesId = o.Series.Id,
+			Kind = o.Series.Kind,
+			Title = o.Occurrence.Title,
+			Description = o.Occurrence.Description,
+			StartAt = o.Occurrence.StartAt,
+			EndAt = o.Occurrence.EndAt,
+			OriginalStartLocal = o.Occurrence.OriginalStartLocal,
+			OrganizerId = o.Series.OrganizerId,
+			IsTeamMeeting = o.Series.IsTeamMeeting,
+			IsFlexible = o.Series.IsFlexible,
+			Color = o.Color ?? MeetingColors.Default,
+			MyResponse = o.Response	
+		};
+	}
 }

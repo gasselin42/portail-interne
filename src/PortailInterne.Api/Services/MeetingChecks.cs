@@ -15,13 +15,15 @@ public class MeetingChecks
 	private readonly AccessScope _scope;
 	private readonly TimeProvider _time;
 	private readonly EffectiveScheduleService _schedule;
+	private readonly SeriesOccurrences _series;
 
-	public MeetingChecks(AppDbContext db, AccessScope scope, TimeProvider time, EffectiveScheduleService schedule)
+	public MeetingChecks(AppDbContext db, AccessScope scope, TimeProvider time, EffectiveScheduleService schedule, SeriesOccurrences series)
 	{
 		_db = db;
 		_scope = scope;
 		_time = time;
 		_schedule = schedule;
+		_series = series;
 	}
 
 	/// <summary>
@@ -138,11 +140,11 @@ public class MeetingChecks
 	/// Les meetings et blocs de ces personnes qui chevauchent [start, end[ (participations déclinées exclues).
 	/// excludeMeetingId : le meeting en cours de modification, pour qu'il ne se chevauche pas lui-même.
 	/// </summary>
-	public async Task<List<Overlap>> LoadOverlapsAsync(List<PersonInfo> everyone, DateTime start, DateTime end, int? excludeMeetingId = null)
+	public async Task<List<Overlap>> LoadOverlapsAsync(List<PersonInfo> everyone, DateTime start, DateTime end, int? excludeMeetingId = null, int? excludeSeriesId = null, (int SeriesId, DateTime OriginalStartLocal)? excludeOccurrence = null)
 	{
 		var everyoneIds = everyone.Select(e => e.Id).ToList();
 
-		return await _db.MeetingParticipants
+		var participants = await _db.MeetingParticipants
 			.Where(p => everyoneIds.Contains(p.EmployeeId)
 				&& p.Meeting.StartAt < end
 				&& p.Meeting.EndAt > start
@@ -151,6 +153,7 @@ public class MeetingChecks
 			.Select(p => new Overlap(
 				p.EmployeeId,
 				p.MeetingId,
+				null,
 				p.Meeting.Title,
 				p.Meeting.Kind,
 				p.Meeting.StartAt,
@@ -161,6 +164,29 @@ public class MeetingChecks
 				p.Meeting.IsFlexible
 			))
 			.ToListAsync();
+
+		var occurrences = (await _series.LoadAsync(everyoneIds, start, end))
+			.Where(o => o.Response != ParticipantResponse.Decline
+				&& excludeSeriesId != o.Series.Id 
+				&& (excludeOccurrence is null
+					|| excludeOccurrence.Value.SeriesId != o.Series.Id
+					|| excludeOccurrence.Value.OriginalStartLocal != o.Occurrence.OriginalStartLocal))
+			.Select(o => new Overlap(
+				o.EmployeeId,
+				0,
+				o.Series.Id,
+				o.Occurrence.Title,
+				o.Series.Kind,
+				o.Occurrence.StartAt,
+				o.Occurrence.EndAt,
+				o.Series.OrganizerId,
+				o.Series.TimeZoneId,
+				o.Series.IsTeamMeeting,
+				o.Series.IsFlexible
+			))
+			.ToList();
+
+		return [..participants, ..occurrences];
 	}
 
 	/// <summary>
@@ -254,7 +280,7 @@ public class MeetingChecks
 	/// Charge congés, chevauchements et horaires une seule fois sur tout l'horizon, puis compare en mémoire.
 	/// Rend seulement les occurrences qui posent problème. La liste d'occurrences ne doit pas être vide.
 	/// </summary>
-	public async Task<List<SeriesOccurrenceIssue>> CheckOccurrencesAsync(List<Occurrence> occurrences, PersonInfo organizer, List<PersonInfo> participants, bool isTeamMeeting)
+	public async Task<List<SeriesOccurrenceIssue>> CheckOccurrencesAsync(List<Occurrence> occurrences, PersonInfo organizer, List<PersonInfo> participants, bool isTeamMeeting, int? excludeSeriesId = null)
 	{
 		List<PersonInfo> everyone = [organizer, .. participants];
 		var ids = everyone.Select(p => p.Id).ToList();
@@ -267,7 +293,7 @@ public class MeetingChecks
 				&& l.StartDate <= to && l.EndDate >= from)
 			.ToListAsync();
 
-		var overlaps = await LoadOverlapsAsync(everyone, occurrences[0].StartAt, occurrences[^1].EndAt);
+		var overlaps = await LoadOverlapsAsync(everyone, occurrences[0].StartAt, occurrences[^1].EndAt, excludeSeriesId: excludeSeriesId);
 
 		var schedules = new Dictionary<int, Dictionary<DateOnly, EffectiveDay>>();
 
@@ -375,6 +401,7 @@ public record PersonInfo(int Id, string FirstName, string LastName, string TimeZ
 public record Overlap(
 	int EmployeeId,
 	int MeetingId,
+	int? SeriesId,
 	string Title,
 	MeetingKind Kind,
 	DateTime StartAt,
