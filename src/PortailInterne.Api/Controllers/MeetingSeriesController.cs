@@ -295,17 +295,23 @@ public class MeetingSeriesController : ControllerBase
 				from = null;
 		}
 
+		var now = _time.GetUtcNow().UtcDateTime;
+		var zone = TimeZoneInfo.FindSystemTimeZoneById(series.TimeZoneId);
+		var started =  RecurrenceExpander.ToUtc(series.FirstStartLocal, zone) <= now;
+
 		// 2. Partie commune : titre, participants, organisateur, ValidateTimes
 		var title = request.Title.Trim();
 		var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
 
 		var start = request.StartAt!.Value;
 		var end = request.EndAt!.Value;
-		var zone = TimeZoneInfo.FindSystemTimeZoneById(series.TimeZoneId);
 
-		var timesError = _checks.ValidateTimes(start, end, zone);
-		if (timesError is not null)
-			return BadRequest(new { message = timesError });
+		if (from is not null || !started)
+		{
+			var timesError = _checks.ValidateTimes(start, end, zone);
+			if (timesError is not null)
+				return BadRequest(new { message = timesError });
+		}
 
 		var organizer = await _checks.LoadPersonAsync(series.OrganizerId);
 		var (participants, error) = await _checks.LoadParticipantsAsync(series.Kind, request, series.OrganizerId);
@@ -338,16 +344,41 @@ public class MeetingSeriesController : ControllerBase
 			],
 		};
 
-		return from is not null
-			? await SplitAsync(series, draft, from.Value, request.ConfirmConflicts, organizer, participants)
-			: BadRequest(new { message = "Pas encore disponible." });
+		// Cette occurrence et les suivantes
+		if (from is not null)
+			return await SplitAsync(series, draft, from.Value, request.ConfirmConflicts, organizer, participants);
 
-		// 	: await ReplaceAsync(series, request, organizer, participants);           // étape 6
+		// Toute la série
+		var textsOnly = SameSchedule(series, draft)
+			&& series.FirstStartLocal == draft.FirstStartLocal
+			&& series.Until == draft.Until
+			&& series.Count == draft.Count
+			&& series.IsFlexible == draft.IsFlexible
+			&& SameParticipants(series, draft);
+
+		if (!started || textsOnly)
+			return await ReplaceAsync(series, draft, request.ConfirmConflicts, organizer, participants);
+
+		// Commencée, et l'heure, la règle ou les participants changent : coupée à la prochaine occurrence
+		var next = RecurrenceExpander.Next(series, now);
+		if (next is null)
+			return BadRequest(new { message = "Cette série est terminée." });
+
+		if (!AnchorAt(draft, DateOnly.FromDateTime(next.OriginalStartLocal)))
+			return BadRequest(new { message = "La nouvelle règle n'a plus d'occurrence à venir." });
+
+		var anchoredStart = RecurrenceExpander.ToUtc(draft.FirstStartLocal, zone);
+		var anchoredError = _checks.ValidateTimes(anchoredStart, anchoredStart.AddMinutes(draft.DurationMinutes), zone);
+		if (anchoredError is not null)
+			return BadRequest(new { message = anchoredError });
+
+		return await SplitAsync(series, draft, next.OriginalStartLocal, request.ConfirmConflicts, organizer, participants);
 	}
 
 	/// <summary>
 	/// Annule une série. Avec from : les occurrences à partir de from (l'ancienne s'arrête la veille).
-	/// Sans from, ou si from est la 1re occurrence : toute la série.
+	/// Sans from, ou si from est la 1re occurrence : toute la série — supprimée si elle n'a pas commencé,
+	/// sinon coupée à la prochaine occurrence (le passé reste).
 	/// </summary>
 	[HttpDelete("{id:int}")]
 	public async Task<IActionResult> DeleteSeries(int id, [FromQuery] DateTime? from)
@@ -378,6 +409,22 @@ public class MeetingSeriesController : ControllerBase
 
 			if (from == series.FirstStartLocal)
 				from = null;
+		}
+
+		// Toute la série, mais déjà commencée : le passé reste, on coupe à la prochaine occurrence
+		if (from is null)
+		{
+			var now = _time.GetUtcNow().UtcDateTime;
+			var zone = TimeZoneInfo.FindSystemTimeZoneById(series.TimeZoneId);
+
+			if (RecurrenceExpander.ToUtc(series.FirstStartLocal, zone) <= now)
+			{
+				var next = RecurrenceExpander.Next(series, now);
+				if (next is null)
+					return BadRequest(new { message = "Cette série est terminée." });
+
+				from = next.OriginalStartLocal;
+			}
 		}
 
 		if (from is not null)
@@ -439,7 +486,92 @@ public class MeetingSeriesController : ControllerBase
 		});
 	}
 
-	/// <summary>La série avec ses exceptions, son organisateur et ses participants (employé et site), suivie pour être modifiée.</summary>
+	private async Task<IActionResult> ReplaceAsync(MeetingSeries series, MeetingSeries draft, bool confirmConflicts, PersonInfo organizer, List<PersonInfo> participants)
+	{
+		var validateError = RecurrenceRules.Validate(draft);
+		if (validateError is not null)
+			return BadRequest(new { message = validateError });
+
+		var sameSchedule = SameSchedule(series, draft);
+		var sameParticipants = SameParticipants(series, draft);
+		
+		foreach (var exception in series.Exceptions.ToList())
+		{
+			if (!KeepException(exception, draft, sameSchedule))
+			{
+				series.Exceptions.Remove(exception);
+				continue;
+			}
+			
+			if (exception.Title == draft.Title)
+				exception.Title = null;
+
+			if (exception.Description == draft.Description)
+				exception.Description = null;
+		}
+
+		series.Title = draft.Title;
+		series.Description = draft.Description;
+		series.IsFlexible = draft.IsFlexible;
+		series.FirstStartLocal = draft.FirstStartLocal;
+		series.DurationMinutes = draft.DurationMinutes;
+		series.Count = draft.Count;
+		series.Interval = draft.Interval;
+		series.Frequency = draft.Frequency;
+		series.Until = draft.Until;
+		series.DaysOfWeek = draft.DaysOfWeek;
+
+		var newIds = draft.Participants.Select(p => p.EmployeeId).ToHashSet();
+		var removedParticipants = series.Participants.Where(p => p.EmployeeId != draft.OrganizerId && !newIds.Contains(p.EmployeeId)).ToList();
+		series.Participants.RemoveAll(removedParticipants.Contains);
+
+		foreach (var newId in newIds)
+		{
+			if (!series.Participants.Any(p => p.EmployeeId == newId))
+				series.Participants.Add(new MeetingSeriesParticipant { EmployeeId = newId });
+		}
+
+		if (!sameSchedule)
+		{
+			foreach (var participant in series.Participants.Where((p) => p.EmployeeId != series.OrganizerId).ToList())
+				participant.Response = ParticipantResponse.EnAttente;
+		}
+
+		var zone = TimeZoneInfo.FindSystemTimeZoneById(draft.TimeZoneId);
+		List<SeriesOccurrenceIssue> issues = [];
+
+		if (!sameSchedule || !sameParticipants)
+		{
+			var start = RecurrenceExpander.ToUtc(series.FirstStartLocal, zone);
+			var occurrences = RecurrenceExpander.Expand(series, start, start.AddMonths(12));
+
+			issues = await _checks.CheckOccurrencesAsync(occurrences, organizer, participants, draft.IsTeamMeeting);
+
+			if (issues.Count > 0 && !confirmConflicts)
+				return Conflict(MeetingChecks.BuildSeriesConflictResponse(issues));
+		}
+
+		await _db.SaveChangesAsync();
+
+		return Ok(new MeetingSeriesResponse
+		{
+			Id = series.Id,
+			Kind = series.Kind,
+			Title = series.Title,
+			Frequency = series.Frequency,
+			Interval = series.Interval,
+			DaysOfWeek = series.DaysOfWeek,
+			Until = series.Until,
+			Count = series.Count,
+			FirstStartAt = RecurrenceExpander.ToUtc(series.FirstStartLocal, zone),
+			FirstEndAt = RecurrenceExpander.ToUtc(series.FirstStartLocal, zone).AddMinutes(series.DurationMinutes),
+			Issues = issues
+		});
+	}
+
+	/// <summary>
+	/// La série avec ses exceptions, son organisateur et ses participants (employé et site), suivie pour être modifiée.
+	/// </summary>
 	private async Task<MeetingSeries?> LoadSeriesAsync(int id)
 	{
 		return await _db.MeetingSeries
@@ -470,11 +602,7 @@ public class MeetingSeriesController : ControllerBase
 		{
 			oldSeries.Exceptions.Remove(exception);
 
-			// Transférer l'exception de l'ancienne à la nouvelle série
-			// -> Une exception passe seulement si la nouvelle série a encore cette occurrence ;
-			// -> Et, si c'est une occurrence déplacée ou renommée, seulement si l'horaire n'a pas changé.
-			var keep = RecurrenceExpander.Find(newSeries, exception.OriginalStartLocal) is not null
-				&& (exception.IsCancelled || sameSchedule);
+			var keep = KeepException(exception, newSeries, sameSchedule);
 
 			if (!keep)
 				continue;
@@ -488,6 +616,27 @@ public class MeetingSeriesController : ControllerBase
 		}
 	}
 
+	/// <summary>
+	/// Fait commencer le brouillon à sa première date ≥ from, en retirant de Count les dates sautées ;
+	/// false si la règle n'a plus de date à partir de from.
+	/// </summary>
+	private static bool AnchorAt(MeetingSeries draft, DateOnly from)
+	{
+		int skippedDates = 0;
+		foreach (var date in RecurrenceExpander.LocalStarts(draft))
+		{
+			if (DateOnly.FromDateTime(date) >= from)
+			{
+				draft.FirstStartLocal = date;
+				draft.Count -= skippedDates;
+				return true;
+			}
+			skippedDates++;
+		}
+
+		return false;
+	}
+
 	/// <summary>Vrai si les deux séries ont la même heure, durée, fréquence, intervalle et jours.</summary>
 	private static bool SameSchedule(MeetingSeries a, MeetingSeries b) =>
 		a.FirstStartLocal.TimeOfDay == b.FirstStartLocal.TimeOfDay
@@ -495,4 +644,19 @@ public class MeetingSeriesController : ControllerBase
 		&& a.Frequency == b.Frequency
 		&& a.Interval == b.Interval
 		&& a.DaysOfWeek == b.DaysOfWeek;
+
+	private static bool SameParticipants(MeetingSeries a, MeetingSeries b)
+	{
+		var participants = a.Participants.Select(p => p.EmployeeId).ToHashSet();
+		return participants.SetEquals(b.Participants.Select(p => p.EmployeeId));
+	}
+
+	/// <summary>
+	/// Transférer l'exception de l'ancienne à la nouvelle série
+	/// -> Une exception passe seulement si la nouvelle série a encore cette occurrence ;
+	/// -> Et, si c'est une occurrence déplacée ou renommée, seulement si l'horaire n'a pas changé.
+	/// </summary>
+	private static bool KeepException(MeetingOccurrenceException exception, MeetingSeries draft, bool sameSchedule) =>
+		RecurrenceExpander.Find(draft, exception.OriginalStartLocal) is not null
+		&& (exception.IsCancelled || sameSchedule);
 }

@@ -26,6 +26,11 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 - [ ] 2. Modèle `ResourceReservation` (+ migration, lien `MeetingId?`)
 - [ ] 3. Seed : catégories (Salle, Projecteur, Portable de prêt, Véhicule) + quelques ressources sur deux sites
 - [ ] 4. Admin : CRUD catégories et ressources (actif / inactif)
+  - [ ] **Historique** par ressource (dépannage) : table `ResourceEvent` en ajout seulement, jamais modifiée
+    - [ ] Événements : réservée, modifiée, annulée, substituée (de / vers), retirée d’un meeting, indisponibilité déclarée / levée, prise, rendue (en retard ou non), activée / désactivée
+    - [ ] Chaque ligne : date, qui a agi (ou « Système » pour une substitution automatique), réservant, période réservée, meeting lié s’il y en a un
+    - [ ] Conservé un temps limité, puis purgé automatiquement (durée à trancher)
+    - [ ] Visible par l’Admin du site de la ressource, l’Admin global pour tous les sites ; jamais par un employé
 - [ ] 5. Algorithme de disponibilité sur `[StartAt, EndAt]` (pas de chevauchement)
 - [ ] 6. Réserver une ressource à l’heure (avec ou sans meeting)
 - [ ] 7. Création / update de meeting avec ressource requise → refus si prise (R8)
@@ -55,6 +60,7 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 - [ ] 18. Écran Admin **Catalogue** : une `<section>` par catégorie (plus la gestion des catégories)
   - [ ] Ajouter, modifier, désactiver ; déclarer / lever une indisponibilité (raison, période)
   - [ ] Toujours visible pour l’admin, même catalogue vide (sinon impossible d’ajouter la première ressource)
+  - [ ] Historique d’une ressource : liste chronologique (plus récent en haut), filtre par période ; lien vers le meeting concerné
 - [ ] 19. À la création / édition de meeting : sélection ressource (catégories à l’heure) + feedback indispo
 - [ ] 20. Écran **Réserver** (réservation seule) : à l’heure ou à la journée selon la catégorie
 - [ ] 21. Écran **Mes réservations** (à venir, en cours, passées) ; prise et retour pour la longue durée
@@ -82,6 +88,9 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 - [ ] Véhicule non rendu le mercredi soir : le réservant du jeudi et l’admin sont notifiés
 - [ ] Site sans aucune ressource : pas d’onglet Réserver, pas de sélecteur dans le meeting ; l’admin voit quand même le Catalogue
 - [ ] Les deux projecteurs en réparation : le sélecteur reste visible avec « aucun disponible »
+- [ ] Projecteur A défectueux, meeting basculé sur B : l’historique de A et de B montre la substitution, faite par « Système »
+- [ ] Réservation annulée : elle reste visible dans l’historique avec qui l’a annulée
+- [ ] Un employé n’a pas accès à l’historique ; un Admin de Montréal ne voit pas celui de Paris
 
 ## Bonus
 
@@ -96,4 +105,5 @@ _(À remplir au fil de l’eau)_
 - Idées (2026-12-02) : indisponibilité temporaire, substitution automatique, ressources par site, modèle unifié `Resource` + catégories, réservation longue durée, masquage de ce qui n’est pas offert
 - Exemples de catégories : salle, projecteur, caméra / kit vidéo, portable de prêt, cellulaire de garde, kit de démo / stand de salon, outillage, véhicule de service, remorque, place de stationnement, poste en bureau partagé, casier
 - À trancher : ressource réservée sur une **série** (phase 3.5) — la substitution se fait occurrence par occurrence (exception), ou sur toute la série si l’indisponibilité couvre tout ?
+- À trancher : durée de conservation de l’historique (recommandation : **90 jours**, assez pour retrouver « qui avait la remorque le mois passé » sans garder un journal de tout le monde indéfiniment)
 - À trancher : une place de stationnement ou un poste partagé, c’est « à la journée » sans prise ni retour — un 3e mode, ou prise / retour optionnels par catégorie ?

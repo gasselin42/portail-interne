@@ -26,7 +26,7 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
   - [x] R6–R8 et horaire effectif vérifiés sur chaque occurrence de l’horizon ; occurrences en conflit listées dans la réponse
 - [x] 4. Modifier / annuler **cette occurrence** (exception)
 - [x] 5. Modifier / annuler **cette occurrence et les suivantes** (la série est coupée en deux)
-- [ ] 6. Modifier / annuler **toute la série** (exceptions : voir les décisions ci-dessous)
+- [x] 6. Modifier / annuler **toute la série** (exceptions : voir les décisions ci-dessous)
 - [ ] 7. Endpoint calendrier et libre / occupé : occurrences incluses, mélangées aux meetings simples
 - [ ] 8. Notifications : participants avertis d’une série créée, modifiée ou annulée
 - [ ] 9. Autorisation : organisateur ou Admin pour modifier ; participants en lecture

@@ -106,6 +106,22 @@ public static class RecurrenceExpander
 		return null;
 	}
 
+	public static Occurrence? Next(MeetingSeries series, DateTime afterUtc)
+	{
+		TimeZoneInfo zone = TimeZoneInfo.FindSystemTimeZoneById(series.TimeZoneId);
+		Dictionary<DateTime, MeetingOccurrenceException> exceptions = series.Exceptions.ToDictionary(e => e.OriginalStartLocal);
+
+		foreach (var date in LocalStarts(series))
+		{
+			var occurrence = Build(series, date, zone, exceptions);
+
+			if (occurrence is not null && occurrence.StartAt > afterUtc)
+				return occurrence;
+		}
+
+		return null;
+	}
+
 	/// <summary>
 	/// L'occurrence d'un début local de la règle, exception appliquée :
 	/// null si elle est annulée, à sa nouvelle place si elle est déplacée, avec les textes de l'exception s'il y en a.

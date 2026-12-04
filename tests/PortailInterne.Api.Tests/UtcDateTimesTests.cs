@@ -36,7 +36,7 @@ public class UtcDateTimesTests
 	}
 
 	[Fact]
-	public void Tous_les_DateTime_du_modele_sont_UTC_sauf_les_dates_de_conge()
+	public void Tous_les_DateTime_du_modele_sont_UTC_sauf_les_dates_de_conge_et_les_heures_locales_des_series()
 	{
 		using var api = new ApiFactory().Start();
 
@@ -53,9 +53,12 @@ public class UtcDateTimesTests
 				var name = $"{p.DeclaringType.ClrType.Name}.{p.Name}";
 				var isLeaveDate = p.DeclaringType.ClrType == typeof(LeaveRequest)
 					&& (p.Name == nameof(LeaveRequest.StartDate) || p.Name == nameof(LeaveRequest.EndDate));
+				// Phase 3.5 : heures locales du fuseau de la série (la règle suit l'heure locale)
+				var isSeriesLocalTime = (p.DeclaringType.ClrType == typeof(MeetingSeries) && p.Name == nameof(MeetingSeries.FirstStartLocal))
+					|| (p.DeclaringType.ClrType == typeof(MeetingOccurrenceException) && p.Name == nameof(MeetingOccurrenceException.OriginalStartLocal));
 
-				if (isLeaveDate)
-					Assert.True(p.GetValueConverter() is null, $"{name} est une date : pas de conversion UTC");
+				if (isLeaveDate || isSeriesLocalTime)
+					Assert.True(p.GetValueConverter() is null, $"{name} n'est pas un instant UTC : pas de conversion");
 				else
 					Assert.True(p.GetValueConverter() is not null, $"{name} doit être relu comme UTC");
 			}

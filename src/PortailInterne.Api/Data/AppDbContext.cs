@@ -317,6 +317,8 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(s => s.OrganizerId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+			entity.Property(s => s.FirstStartLocal).HasConversion((ValueConverter?)null);
 		});
 
 		// --- MeetingSeriesParticipant ---
@@ -349,6 +351,8 @@ public class AppDbContext : DbContext
                 .WithMany(s => s.Exceptions)
                 .HasForeignKey(e => e.SeriesId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+			entity.Property(e => e.OriginalStartLocal).HasConversion((ValueConverter?)null);
 		});
 
 		// --- Notifications ---
