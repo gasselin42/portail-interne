@@ -52,8 +52,12 @@ public class UpdateMeetingSeriesRequest : MeetingFormRequest
 public class MeetingSeriesResponse
 {
 	public int Id { get; set; }
+	public int OrganizerId { get; set; }
 	public MeetingKind Kind { get; set; }
 	public string Title { get; set; } = string.Empty;
+	public string? Description { get; set; }
+	public bool IsTeamMeeting { get; set; }
+	public bool IsFlexible { get; set; }
 	public RecurrenceFrequency Frequency { get; set; }
 	public int Interval { get; set; }
 	public WeekDays? DaysOfWeek { get; set; }
@@ -62,6 +66,17 @@ public class MeetingSeriesResponse
 	public DateTime FirstStartAt { get; set; }
 	public DateTime FirstEndAt { get; set; }
 	public List<SeriesOccurrenceIssue> Issues { get; set; } = [];
+}
+
+public class MeetingSeriesDetailResponse
+{
+	public MeetingSeriesResponse Series { get; set; } = null!;
+	public string RuleText { get; set; } = string.Empty;
+	public MeetingPerson Organizer { get; set; } = null!;
+	public List<MeetingPerson> Participants { get; set; } = [];
+	public string? MyColor { get; set; } = string.Empty;
+	public ParticipantResponse? MyResponse { get; set; }
+	public bool CanEdit { get; set; }
 }
 
 public class SeriesOccurrenceResponse

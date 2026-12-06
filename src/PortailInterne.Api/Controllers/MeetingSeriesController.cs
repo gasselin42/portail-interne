@@ -116,6 +116,60 @@ public class MeetingSeriesController : ControllerBase
 	}
 
 	/// <summary>
+	/// Renvoyer tous les détails d'une série
+	/// </summary>
+	[HttpGet("{id:int}")]
+	public async Task<ActionResult<MeetingSeriesDetailResponse>> Get(int id)
+	{
+		MeetingSeries? series = await LoadSeriesAsync(id);
+
+		if (series is null)
+			return NotFound();
+
+		var participant = series.Participants.Where(p => p.EmployeeId == _scope.CallerEmployeeId).FirstOrDefault();
+		var canEdit = await CanEditAsync(series);
+	
+		if (!canEdit && participant is null)
+			return NotFound();
+
+		var zone = (await _checks.LoadPersonAsync(_scope.CallerEmployeeId)).Zone;
+
+		return Ok(new MeetingSeriesDetailResponse
+		{
+			Series = new MeetingSeriesResponse
+			{
+				Id = series.Id,
+				OrganizerId = series.OrganizerId,
+				Kind = series.Kind,
+				Title = series.Title,
+				Description = series.Description,
+				IsTeamMeeting = series.IsTeamMeeting,
+				IsFlexible = series.IsFlexible,
+				Frequency = series.Frequency,
+				Interval = series.Interval,
+				DaysOfWeek = series.DaysOfWeek,
+				Until = series.Until,
+				Count = series.Count,
+				FirstStartAt = RecurrenceExpander.ToUtc(series.FirstStartLocal, TimeZoneInfo.FindSystemTimeZoneById(series.TimeZoneId)),
+				FirstEndAt = RecurrenceExpander.ToUtc(series.FirstStartLocal, TimeZoneInfo.FindSystemTimeZoneById(series.TimeZoneId)).AddMinutes(series.DurationMinutes),
+				Issues = []
+			},
+			RuleText = SeriesTexts.Describe(series, zone),
+			Organizer = new MeetingPerson { EmployeeId = series.OrganizerId, FirstName = series.Organizer.PreferredName ?? series.Organizer.FirstName, LastName = series.Organizer.LastName, Response = ParticipantResponse.Accepte },
+			Participants = series.Participants
+						.Where(p => p.EmployeeId != series.OrganizerId)
+						.OrderBy(p => p.Employee.LastName)
+						.ThenBy(p => p.Employee.DisplayFirstNameKey)
+						.ThenBy(p => p.EmployeeId)
+						.Select(p => new MeetingPerson { EmployeeId = p.EmployeeId, FirstName = p.Employee.PreferredName ?? p.Employee.FirstName, LastName = p.Employee.LastName, Response = p.Response })
+						.ToList(),
+			MyColor = participant is null ? null : participant.Color ?? MeetingColors.Default,
+			MyResponse = participant is null ? null : participant.Response,
+			CanEdit = canEdit
+		});
+	}
+
+	/// <summary>
 	/// Modifie une seule occurrence (titre, description, heures) en créant ou mettant à jour son exception.
 	/// originalStart : sa place d'origine, en heure locale de la série (ex. 2026-10-26T10:00:00).
 	/// Si les heures changent : vérifications d'un meeting simple (congé = refus, 409 si conflit ou hors horaire).
@@ -424,6 +478,27 @@ public class MeetingSeriesController : ControllerBase
 		
 			await _db.SaveChangesAsync();
 		}
+
+		return NoContent();
+	}
+
+	/// <summary>
+	/// Changer la couleur de la série dans le calendrier
+	/// </summary>
+	[HttpPut("{id:int}/color")]
+	public async Task<IActionResult> ChangeColor(int id, SaveMeetingColorRequest request)
+	{
+		if (!MeetingChecks.IsValidColor(request.Color))
+			return BadRequest(new { message = "Couleur inconnue." });
+		
+		var participant = await _db.MeetingSeriesParticipants
+			.FirstOrDefaultAsync(p => p.SeriesId == id && p.EmployeeId == _scope.CallerEmployeeId);
+
+		if (participant is null)
+			return NotFound();
+
+		participant.Color = request.Color;
+		await _db.SaveChangesAsync();
 
 		return NoContent();
 	}

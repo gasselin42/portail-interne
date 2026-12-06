@@ -29,7 +29,7 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 - [x] 6. Modifier / annuler **toute la série** (exceptions : voir les décisions ci-dessous)
 - [x] 7. Endpoint calendrier et libre / occupé : occurrences incluses, mélangées aux meetings simples
 - [x] 8. Notifications : participants avertis d’une série créée, modifiée ou annulée ; réponse à une série (accepter / décliner)
-- [ ] 9. Autorisation : organisateur ou Admin pour modifier ; participants en lecture
+- [x] 9. Autorisation : organisateur ou Admin pour modifier ; participants en lecture (détail `GET` et couleur par participant)
 - [ ] 9b. Endpoint **Trouver un créneau** (R27) : participants + durée → 3 premiers créneaux sur 14 jours
   - [ ] Tranches de 15 min, jamais dans le passé, dans l’horaire effectif de chacun (son fuseau)
   - [ ] Exclut congés, absences, meetings, occurrences et blocs fermes ; bloc souple ignoré seulement pour un meeting d’équipe
