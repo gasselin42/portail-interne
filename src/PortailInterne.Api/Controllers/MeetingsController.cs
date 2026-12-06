@@ -370,11 +370,10 @@ public class MeetingsController : ControllerBase
 
 		var groups = overlaps
 			.Where(o => o.Kind == MeetingKind.Meeting
-					&& o.SeriesId is null // Occurrences de séries : étape 8.
 					&& !o.IsTeamMeeting
 					&& o.OrganizerId != meeting.OrganizerId
 					&& o.OrganizerId != o.EmployeeId)
-			.GroupBy(o => o.MeetingId)
+			.GroupBy(o => (o.MeetingId, o.SeriesId, o.StartAt))
 			.ToList();
 		
 		foreach (var g in groups)

@@ -31,6 +31,7 @@ builder.Services.AddScoped<LeaveUsageService>();
 builder.Services.AddScoped<EffectiveScheduleService>();
 builder.Services.AddScoped<MeetingChecks>();
 builder.Services.AddScoped<SeriesOccurrences>();
+builder.Services.AddScoped<SeriesNotifier>();
 builder.Services.AddScoped<AbsenceNotifier>();
 
 builder.Services.AddScoped<AbsenceWatcher>();

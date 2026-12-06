@@ -20,13 +20,15 @@ public class MeetingSeriesController : ControllerBase
 	private readonly AccessScope _scope;
 	private readonly TimeProvider _time;
 	private readonly MeetingChecks _checks;
+	private readonly SeriesNotifier _notifier;
 
-	public MeetingSeriesController(AppDbContext db, AccessScope scope, TimeProvider time, MeetingChecks checks)
+	public MeetingSeriesController(AppDbContext db, AccessScope scope, TimeProvider time, MeetingChecks checks, SeriesNotifier notifier)
 	{
 		_db = db;
 		_scope = scope;
 		_checks = checks;
 		_time = time;
+		_notifier = notifier;
 	}
 
 	/// <summary>
@@ -91,6 +93,8 @@ public class MeetingSeriesController : ControllerBase
 		
 		if (issues.Count > 0 && !request.ConfirmConflicts)
 			return Conflict(MeetingChecks.BuildSeriesConflictResponse(issues));
+
+		_notifier.SeriesCreated(series, organizer, participants, issues);
 		
 		_db.MeetingSeries.Add(series);
 		await _db.SaveChangesAsync();
@@ -142,10 +146,7 @@ public class MeetingSeriesController : ControllerBase
 			return BadRequest(new { message = "Cette occurrence a déjà commencé." });
 
 		var organizer = await _checks.LoadPersonAsync(series.OrganizerId);
-		var participants = series.Participants
-			.Where(p => p.EmployeeId != series.OrganizerId && p.Employee.IsActive)
-			.Select(p => new PersonInfo(p.EmployeeId, p.Employee.PreferredName ?? p.Employee.FirstName, p.Employee.LastName, p.Employee.Site.TimeZoneId))
-			.ToList();
+		var participants = ParticipantsOf(series);
 		
 		var title = request.Title.Trim();
 		var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
@@ -154,6 +155,8 @@ public class MeetingSeriesController : ControllerBase
 		var end = request.EndAt!.Value;
 
 		var zone = TimeZoneInfo.FindSystemTimeZoneById(series.TimeZoneId);
+
+		List<MeetingConflict> conflicts = [];
 
 		if (occurrence.StartAt != request.StartAt || occurrence.EndAt != request.EndAt)
 		{
@@ -168,8 +171,8 @@ public class MeetingSeriesController : ControllerBase
 			List<PersonInfo> everyone = [organizer, .. participants];
 			
 			var overlaps = await _checks.LoadOverlapsAsync(everyone, start, end, excludeOccurrence: (series.Id, originalStart));
-			var conflicts = MeetingChecks.FindConflicts(overlaps, everyone, series.IsTeamMeeting);
 			var outsideHours = await _checks.FindOutsideHoursAsync(participants, start, end);
+			conflicts = MeetingChecks.FindConflicts(overlaps, everyone, series.IsTeamMeeting);
 
 			if ((conflicts.Count > 0 || outsideHours.Count > 0) && !request.ConfirmConflicts)
 				return Conflict(MeetingChecks.BuildConflictResponse(conflicts, outsideHours));
@@ -198,9 +201,12 @@ public class MeetingSeriesController : ControllerBase
 		if (!moved && !titleChanged && !descriptionChanged)
 			series.Exceptions.Remove(exception);
 
-		await _db.SaveChangesAsync();
-
 		var updated = RecurrenceExpander.Find(series, originalStart)!;
+		
+		var actor = series.OrganizerId == _scope.CallerEmployeeId ? organizer : await _checks.LoadPersonAsync(_scope.CallerEmployeeId);
+		_notifier.OccurrenceUpdated(series, actor, organizer, participants, occurrence, updated, conflicts);
+		
+		await _db.SaveChangesAsync();
 
 		return Ok(new SeriesOccurrenceResponse
 		{
@@ -254,6 +260,10 @@ public class MeetingSeriesController : ControllerBase
 		exception.EndAt = null;
 		exception.Title = null;
 		exception.Description = null;
+
+		var organizer = await _checks.LoadPersonAsync(series.OrganizerId);
+		var actor = series.OrganizerId == _scope.CallerEmployeeId ? organizer : await _checks.LoadPersonAsync(_scope.CallerEmployeeId);
+		_notifier.OccurrenceCancelled(series, actor, organizer, ParticipantsOf(series), occurrence);
 
 		await _db.SaveChangesAsync();
 		
@@ -376,6 +386,49 @@ public class MeetingSeriesController : ControllerBase
 	}
 
 	/// <summary>
+	/// Un participant accepte ou décline toute la série
+	/// </summary>
+	[HttpPut("{id:int}/response")]
+	public async Task<IActionResult> UpdateResponse(int id, SaveMeetingResponseRequest request)
+	{
+		var series = await LoadSeriesAsync(id);
+
+		if (series is null || !series.Participants.Any((p) => p.EmployeeId == _scope.CallerEmployeeId))
+			return NotFound();
+
+		if (series.OrganizerId == _scope.CallerEmployeeId)
+			return BadRequest(new { message = "L'organisateur participe d'office."});
+
+		if (!Enum.IsDefined(request.Response) || request.Response == ParticipantResponse.EnAttente)
+			return BadRequest(new { message = "Réponse inconnue."});
+
+		var next = RecurrenceExpander.Next(series, _time.GetUtcNow().UtcDateTime);
+		if (next is null)
+			return BadRequest(new { message = "Cette série est terminée." });
+		
+		var participant = series.Participants.First((p) => p.EmployeeId == _scope.CallerEmployeeId);
+
+		if (request.Response != participant.Response)
+		{
+			var oldResponse = participant.Response;
+			participant.Response = request.Response;
+
+			var organizer = await _checks.LoadPersonAsync(series.OrganizerId);
+			var pInfo = new PersonInfo(participant.EmployeeId, participant.Employee.PreferredName ?? participant.Employee.FirstName, participant.Employee.LastName, participant.Employee.Site.TimeZoneId);
+
+			if (request.Response == ParticipantResponse.Decline)
+				_notifier.SeriesDeclined(series, organizer, pInfo, next);
+
+			if (request.Response == ParticipantResponse.Accepte && oldResponse == ParticipantResponse.Decline)
+				_notifier.SeriesDeclinedWithdrawn(series, organizer, pInfo, next);
+		
+			await _db.SaveChangesAsync();
+		}
+
+		return NoContent();
+	}
+
+	/// <summary>
 	/// Annule une série. Avec from : les occurrences à partir de from (l'ancienne s'arrête la veille).
 	/// Sans from, ou si from est la 1re occurrence : toute la série — supprimée si elle n'a pas commencé,
 	/// sinon coupée à la prochaine occurrence (le passé reste).
@@ -427,6 +480,10 @@ public class MeetingSeriesController : ControllerBase
 			}
 		}
 
+		var organizer = await _checks.LoadPersonAsync(series.OrganizerId);
+		var actor = series.OrganizerId == _scope.CallerEmployeeId ? organizer : await _checks.LoadPersonAsync(_scope.CallerEmployeeId);
+		_notifier.SeriesCancelled(series, actor, organizer, ParticipantsOf(series), from);
+
 		if (from is not null)
 		{
 			series.Until = DateOnly.FromDateTime(from!.Value).AddDays(-1);
@@ -466,6 +523,18 @@ public class MeetingSeriesController : ControllerBase
 		series.Count = null;
 
 		TransferExceptions(series, newSeries, from);
+
+		var actor = series.OrganizerId == _scope.CallerEmployeeId ? organizer : await _checks.LoadPersonAsync(_scope.CallerEmployeeId);
+		
+		var before = ParticipantsOf(series);
+		var beforeIds = before.Select(p => p.Id).ToHashSet();
+		var afterIds = participants.Select(p => p.Id).ToHashSet();
+
+		var kept = participants.Where(p => beforeIds.Contains(p.Id)).ToList();
+		var added = participants.Where(p => !beforeIds.Contains(p.Id)).ToList();
+		var removed = before.Where(p => !afterIds.Contains(p.Id)).ToList();
+
+		_notifier.SeriesUpdated(series, newSeries, actor, organizer, kept, added, removed, issues, !SameSchedule(series, newSeries));
 
 		_db.MeetingSeries.Add(newSeries);
 		await _db.SaveChangesAsync();
@@ -510,6 +579,19 @@ public class MeetingSeriesController : ControllerBase
 				exception.Description = null;
 		}
 
+		var seriesBefore = new MeetingSeries
+		{
+			Title = series.Title,
+			TimeZoneId = series.TimeZoneId,
+			FirstStartLocal = series.FirstStartLocal,
+			DurationMinutes = series.DurationMinutes,
+			Frequency = series.Frequency,
+			Interval = series.Interval,
+			DaysOfWeek = series.DaysOfWeek,
+		};
+
+		var before = ParticipantsOf(series);
+
 		series.Title = draft.Title;
 		series.Description = draft.Description;
 		series.IsFlexible = draft.IsFlexible;
@@ -550,6 +632,17 @@ public class MeetingSeriesController : ControllerBase
 			if (issues.Count > 0 && !confirmConflicts)
 				return Conflict(MeetingChecks.BuildSeriesConflictResponse(issues));
 		}
+
+		var actor = series.OrganizerId == _scope.CallerEmployeeId ? organizer : await _checks.LoadPersonAsync(_scope.CallerEmployeeId);
+
+		var beforeIds = before.Select(p => p.Id).ToHashSet();
+		var afterIds = participants.Select(p => p.Id).ToHashSet();
+
+		var kept = participants.Where(p => beforeIds.Contains(p.Id)).ToList();
+		var added = participants.Where(p => !beforeIds.Contains(p.Id)).ToList();
+		var removed = before.Where(p => !afterIds.Contains(p.Id)).ToList();
+
+		_notifier.SeriesUpdated(seriesBefore, series, actor, organizer, kept, added, removed, issues, !sameSchedule);
 
 		await _db.SaveChangesAsync();
 
@@ -659,4 +752,11 @@ public class MeetingSeriesController : ControllerBase
 	private static bool KeepException(MeetingOccurrenceException exception, MeetingSeries draft, bool sameSchedule) =>
 		RecurrenceExpander.Find(draft, exception.OriginalStartLocal) is not null
 		&& (exception.IsCancelled || sameSchedule);
+
+	/// <summary>Les participants actifs de la série, sans l'organisateur, prêts pour les vérifications et les notifications.</summary>
+	private static List<PersonInfo> ParticipantsOf(MeetingSeries series) =>
+		series.Participants
+			.Where(p => p.EmployeeId != series.OrganizerId && p.Employee.IsActive)
+			.Select(p => new PersonInfo(p.EmployeeId, p.Employee.PreferredName ?? p.Employee.FirstName, p.Employee.LastName, p.Employee.Site.TimeZoneId))
+			.ToList();
 }

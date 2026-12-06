@@ -7,8 +7,13 @@ namespace PortailInterne.Api.Services;
 public class AbsenceNotifier
 {
 	private readonly AppDbContext _db;
+	private readonly SeriesOccurrences _occurrences;
 
-	public AbsenceNotifier(AppDbContext db) { _db = db; }
+	public AbsenceNotifier(AppDbContext db, SeriesOccurrences occurrences)
+	{ 
+		_db = db;
+		_occurrences = occurrences;
+	}
 
 	public Task NotifyMissedMeetingsAsync(int employeeId, DateTime start, DateTime end, int? actorId) =>
 		NotifyAsync(employeeId, start, end, actorId, NotificationType.AbsenceOverlapsMeeting,
@@ -101,11 +106,17 @@ public class AbsenceNotifier
 			}
 			else
 			{
-				var participants = await _db.MeetingParticipants
-					.AsNoTracking()
-					.Where(p => p.MeetingId == meeting.MeetingId && p.EmployeeId != employeeId)
-					.Select(p => new { p.EmployeeId, p.Employee.Site.TimeZoneId })
-					.ToListAsync();
+				var participants = meeting.SeriesId is null
+					? await _db.MeetingParticipants
+						.AsNoTracking()
+						.Where(p => p.MeetingId == meeting.MeetingId && p.EmployeeId != employeeId)
+						.Select(p => new { p.EmployeeId, p.Employee.Site.TimeZoneId })
+						.ToListAsync()
+					: await _db.MeetingSeriesParticipants
+						.AsNoTracking()
+						.Where(p => p.SeriesId == meeting.SeriesId && p.EmployeeId != employeeId)
+						.Select(p => new { p.EmployeeId, p.Employee.Site.TimeZoneId })
+						.ToListAsync();
 
 				foreach (var participant in participants)
 				{
@@ -175,7 +186,7 @@ public class AbsenceNotifier
 
 	private async Task<List<MissedMeeting>> LoadMissedMeetingsAsync(int employeeId, DateTime start, DateTime end)
 	{
-		return await _db.MeetingParticipants
+		var missedMeetings = await _db.MeetingParticipants
 			.Where(p => p.EmployeeId == employeeId
 				&& p.Meeting.StartAt < end
 				&& p.Meeting.EndAt > start
@@ -187,9 +198,27 @@ public class AbsenceNotifier
 				p.Meeting.OrganizerId,
 				p.Meeting.Organizer.Site.TimeZoneId,
 				p.MeetingId,
-				p.Meeting.IsTeamMeeting
+				p.Meeting.IsTeamMeeting,
+				null
 			))
 			.ToListAsync();
+
+		var occurrences = (await _occurrences.LoadAsync([employeeId], start, end))
+			.Where(o => o.Series.Kind == MeetingKind.Meeting
+				&& o.Response != ParticipantResponse.Decline)
+			.Select(o => new MissedMeeting(
+				o.Occurrence.Title,
+				o.Occurrence.StartAt,
+				o.Occurrence.EndAt,
+				o.Series.OrganizerId,
+				o.Series.TimeZoneId,
+				0,
+				o.Series.IsTeamMeeting,
+				o.Series.Id
+			))
+			.ToList();
+
+		return [.. missedMeetings, .. occurrences];
 	}
 
 	private record MissedMeeting(
@@ -199,6 +228,7 @@ public class AbsenceNotifier
 		int OrganizerId,
 		string OrganizerTimeZoneId,
 		int MeetingId,
-		bool IsTeamMeeting
+		bool IsTeamMeeting,
+		int? SeriesId
 	);
 }
