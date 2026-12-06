@@ -104,3 +104,45 @@ public class SeriesOccurrenceIssue
 	public List<MeetingConflict> Conflicts { get; set; } = [];
 	public List<MeetingOutsideHours> OutsideHours { get; set; } = [];
 }
+
+public class FindSlotsRequest
+{
+	public List<int> ParticipantIds { get; set; } = [];
+
+	[Range(15, 480, ErrorMessage = "La durée doit être entre 15 et 480 minutes.")]
+	public int DurationMinutes { get; set; }
+
+	[Required(ErrorMessage = "Le type est obligatoire.")]
+	public MeetingKind? Kind { get; set; }
+
+	public RecurrenceRequest? Recurrence { get; set; }
+}
+
+public class FindSlotsResponse
+{
+	public List<SlotProposal> Slots { get; set; } = [];
+	public string? Message { get; set; }
+	public BlockerResponse? Blocker { get; set; } 
+}
+
+public class RecurrenceRequest
+{
+	[Required(ErrorMessage = "La fréquence est obligatoire.")]
+	public RecurrenceFrequency? Frequency { get; set; }
+	public int Interval { get; set; } = 1;
+	public WeekDays? DaysOfWeek { get; set; }
+}
+
+public class BlockerResponse
+{
+	public int EmployeeId { get; set; }
+	public string FirstName { get; set; } = string.Empty;
+	public string LastName { get; set; } = string.Empty;
+	public int DaysWithout { get; set; }
+}
+
+public class SlotProposal
+{
+	public DateTime StartAt { get; set; }
+	public DateTime EndAt { get; set; }
+}

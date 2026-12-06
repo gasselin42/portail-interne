@@ -16,13 +16,15 @@ public class MeetingsController : ControllerBase
 	private readonly AppDbContext _db;
 	private readonly AccessScope _scope;
 	private readonly TimeProvider _time;
+	private readonly SlotFinder _slot;
 	private readonly MeetingChecks _checks;
 
-	public MeetingsController(AppDbContext db, AccessScope scope, TimeProvider time, MeetingChecks checks)
+	public MeetingsController(AppDbContext db, AccessScope scope, TimeProvider time, SlotFinder slot, MeetingChecks checks)
 	{
 		_db = db;
 		_scope = scope;
 		_time = time;
+		_slot = slot;
 		_checks = checks;
 	}
 
@@ -329,6 +331,42 @@ public class MeetingsController : ControllerBase
 		await _db.SaveChangesAsync();
 
 		return NoContent();
+	}
+
+	[HttpPost("find-slots")]
+	public async Task<ActionResult<FindSlotsResponse>> FindSlots(FindSlotsRequest request)
+	{
+		if (request.DurationMinutes % 15 != 0)
+			return BadRequest(new { message = "La durée va par tranche de 15 minutes." });
+
+		var (participants, error) = await _checks.LoadParticipantsAsync(request.Kind!.Value, new MeetingFormRequest { ParticipantIds = request.ParticipantIds }, _scope.CallerEmployeeId);
+		if (error is not null)
+			return BadRequest(new { message = error });
+
+		if (request.Recurrence is not null)
+		{
+			if (request.Recurrence.Interval < 1 || request.Recurrence.Interval > 99)
+				return BadRequest(new { message = "L'intervalle doit être entre 1 et 99." });
+
+			if (!Enum.IsDefined(request.Recurrence.Frequency!.Value))
+				return BadRequest(new { message = "Fréquence inconnue." });
+
+			if (request.Recurrence.Frequency == RecurrenceFrequency.Weekly)
+			{
+				if (request.Recurrence.DaysOfWeek is null || request.Recurrence.DaysOfWeek == 0)
+					return BadRequest(new { message = "Choisis au moins un jour de la semaine." });
+				
+				if (((int)request.Recurrence.DaysOfWeek & ~127) != 0)
+					return BadRequest(new { message = "Jours de la semaine inconnus." });
+			}
+			else if (request.Recurrence.DaysOfWeek is not null)
+				return BadRequest(new { message = "Les jours de la semaine ne s'appliquent qu'à une répétition hebdomadaire." });
+		}
+
+		var organizer = await _checks.LoadPersonAsync(_scope.CallerEmployeeId);
+		var isTeamMeeting = request.Kind == MeetingKind.Meeting && (_scope.IsAdmin || await _scope.HasSubordinatesAsync());
+
+		return Ok(await _slot.FindAsync(organizer, participants, request, isTeamMeeting));
 	}
 
 	private async Task<bool> CanEditAsync(Meeting meeting)

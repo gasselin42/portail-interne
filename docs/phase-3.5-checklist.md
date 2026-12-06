@@ -30,11 +30,11 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 - [x] 7. Endpoint calendrier et libre / occupé : occurrences incluses, mélangées aux meetings simples
 - [x] 8. Notifications : participants avertis d’une série créée, modifiée ou annulée ; réponse à une série (accepter / décliner)
 - [x] 9. Autorisation : organisateur ou Admin pour modifier ; participants en lecture (détail `GET` et couleur par participant)
-- [ ] 9b. Endpoint **Trouver un créneau** (R27) : participants + durée → 3 premiers créneaux sur 14 jours
-  - [ ] Tranches de 15 min, jamais dans le passé, dans l’horaire effectif de chacun (son fuseau)
-  - [ ] Exclut congés, absences, meetings, occurrences et blocs fermes ; bloc souple ignoré seulement pour un meeting d’équipe
-  - [ ] Sans résultat : indiquer qui bloque le plus (« sans Sam : 4 créneaux »)
-  - [ ] Série récurrente : créneau libre sur les 4 premières occurrences
+- [x] 9b. Endpoint **Trouver un créneau** (R27) : participants + durée → 3 premiers créneaux sur 14 jours
+  - [x] Tranches de 15 min, jamais dans le passé, dans l’horaire effectif de chacun (son fuseau)
+  - [x] Exclut congés, absences, meetings, occurrences et blocs fermes ; bloc souple ignoré seulement pour un meeting d’équipe
+  - [x] Sans résultat : indiquer qui bloque le plus (« sans Sam : 4 créneaux »)
+  - [x] Série récurrente : créneau libre sur les 4 premières occurrences
 
 ## Frontend (React)
 
@@ -86,6 +86,10 @@ _(À remplir au fil de l’eau)_
   - Horizon de vérification des conflits : **12 mois** (série sans fin ou plus longue)
   - « Toute la série » : les **annulations** restent toujours ; les occurrences **déplacées** restent si seuls le titre, la description ou les participants changent ; si la règle ou l’heure change, elles reprennent l’horaire de la série (avertissement avant d’enregistrer)
   - Les **blocs personnels** peuvent aussi être récurrents (même mécanique, sans participants ni notifications)
+- Décisions « Trouver un créneau » (2026-12-06) :
+  - Les 3 propositions tombent sur **3 jours différents** (jours du fuseau de l’organisateur) : le premier créneau libre de chacun des 3 premiers jours qui en ont un
+  - Une personne **sans horaire défini** compte comme disponible de **8 h à 17 h, du lundi au vendredi**, dans son fuseau (fériés, congés et meetings toujours exclus)
+  - Sans résultat, « qui bloque le plus » se compte dans la même unité : le nombre de jours qui auraient une proposition sans cette personne (« sans Sam : 4 jours possibles »)
 - Fait à l’étape 7 (2026-12-04) : `LoadOverlapsAsync` lit aussi les occurrences (service `SeriesOccurrences`), avec exclusion de la série ou de l’occurrence modifiée. Étape 8 (2026-12-05) : avis de priorité et `AbsenceNotifier` voient aussi les occurrences
 - Décisions (2026-12-01), série **déjà commencée** :
   - « Annuler toute la série » : le passé reste ; on coupe à la prochaine occurrence à venir. Pas encore commencée : supprimée
