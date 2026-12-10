@@ -30,11 +30,13 @@ export type OutsideHoursReasonId = (typeof OutsideHoursReason)[keyof typeof Outs
 
 export type MeetingResponse = {
 	id: number
+	seriesId: number | null
 	kind: MeetingKindId
 	title: string
 	description: string | null
 	startAt: string
 	endAt: string
+	originalStartLocal: string | null
 	organizerId: number
 	isTeamMeeting: boolean
 	isFlexible: boolean
@@ -166,4 +168,8 @@ export async function respondToMeeting(id: number, response: ParticipantResponse
 	if (!res.ok) {
 		throw new Error(await readApiError(res, "Impossible d'enregistrer ta réponse"))
 	}
+}
+
+export function meetingKey(meeting: MeetingResponse): string {
+	return `${meeting.seriesId !== null ? "s" + meeting.seriesId : "m" + meeting.id}-${meeting.originalStartLocal ?? meeting.startAt}`
 }

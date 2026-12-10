@@ -9,6 +9,7 @@ import { DayView } from "../calendar/DayView"
 import { WeekView } from "../calendar/WeekView"
 import { ErrorBanner } from "../feedback/Banner"
 import { Widget, WidgetMessage } from "./Widget"
+import type { MeetingResponse } from "../../api/meetings"
 
 export function WeekWidget() {
 	const today = todayIso()
@@ -23,11 +24,9 @@ export function WeekWidget() {
 	const isDesktop = useMediaQuery("(min-width: 48rem)")
 	const navigate = useNavigate()
 
-	function handleOpenMeeting(id: number) {
-		const meeting = calendar?.meetings.find((m) => m.id === id)
-		if (meeting === undefined) return
+	function handleOpenMeeting(meeting: MeetingResponse) {
 		const date = utcToZoned(meeting.startAt).date
-		navigate(`/calendar?vue=jour&date=${date}&evenement=${id}`)
+		navigate(`/calendar?vue=jour&date=${date}${meeting.seriesId !== null && meeting.originalStartLocal !== null ? `&serie=${meeting.seriesId}&occurrence=${meeting.originalStartLocal}` : `&evenement=${meeting.id}`}`)
 	}
 
 	return (

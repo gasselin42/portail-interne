@@ -5,10 +5,10 @@ import { isUnpaidDay } from "../../ui/leaveBandBackground"
 import { segmentsFor } from "../../utils/calendar"
 import { formatLongDate, formatShortWeekday } from "../../utils/date"
 import { LeaveRow } from "./LeaveRow"
-import { ParticipantResponse, type MeetingResponse } from "../../api/meetings"
+import { meetingKey, ParticipantResponse, type MeetingResponse } from "../../api/meetings"
 import { formatMinutes, meetingSlice } from "../../utils/meetings"
 import { MEETING_COLOR_STYLES } from "../../ui/meetingColors"
-import { HourglassEmptyOutlined } from "@mui/icons-material"
+import { HourglassEmptyOutlined, RepeatOutlined } from "@mui/icons-material"
 
 type Props = {
 	days: string[]
@@ -18,7 +18,7 @@ type Props = {
 	date: string // le jour sélectionné
 	compact: boolean // true sur mobile
 	onSelectDay: (day: string) => void
-	onOpenMeeting?: (id: number) => void
+	onOpenMeeting?: (meeting: MeetingResponse) => void
 }
 
 export function MonthView({ days, leaves, meetings, today, date, compact, onSelectDay, onOpenMeeting }: Props) {
@@ -134,9 +134,15 @@ export function MonthView({ days, leaves, meetings, today, date, compact, onSele
 									return (
 										<ul key={day} className="min-w-0 space-y-0.5">
 											{dayMeetings.slice(0, 3).map((m) => (
-												<li key={m.meeting.id} title={`${m.meeting.title}, ${formatMinutes(m.from)} – ${formatMinutes(m.to)}${m.meeting.myResponse === ParticipantResponse.EnAttente ? ", en attente de ta réponse" : m.meeting.myResponse === ParticipantResponse.Decline ? ", décliné" : ""}`}>
-													<button type="button" className={`flex items-center gap-1 text-xs text-slate-700 w-full text-left ${focusRing} ${m.meeting.myResponse === ParticipantResponse.Decline ? "opacity-50" : ""}`} onClick={() => onOpenMeeting?.(m.meeting.id)}>
+												<li key={meetingKey(m.meeting)} title={`${m.meeting.title}, ${formatMinutes(m.from)} – ${formatMinutes(m.to)}${m.meeting.myResponse === ParticipantResponse.EnAttente ? ", en attente de ta réponse" : m.meeting.myResponse === ParticipantResponse.Decline ? ", décliné" : ""}`}>
+													<button type="button" className={`flex items-center gap-1 text-xs text-slate-700 w-full text-left ${focusRing} ${m.meeting.myResponse === ParticipantResponse.Decline ? "opacity-50" : ""}`} onClick={() => onOpenMeeting?.(m.meeting)}>
 														<span className={`size-2 shrink-0 rounded-full ${MEETING_COLOR_STYLES[m.meeting.color].swatch}`} aria-hidden="true" />
+														{m.meeting.seriesId !== null && (
+															<span className="flex text-slate-600">
+																<RepeatOutlined fontSize="inherit" aria-hidden="true" className="shrink-0" />
+																<p className="sr-only">Se répète</p>
+															</span>
+														)}
 														{m.meeting.myResponse == ParticipantResponse.EnAttente &&
 															<span className="flex text-slate-600">
 																<HourglassEmptyOutlined fontSize="inherit" aria-hidden="true" />

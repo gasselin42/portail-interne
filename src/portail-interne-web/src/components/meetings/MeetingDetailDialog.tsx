@@ -3,7 +3,7 @@ import { Modal } from "../dialogs/Modal"
 import { useAsync } from "../../hooks/useAsync"
 import { ErrorBanner } from "../feedback/Banner"
 import { dangerButton, secondaryButton, focusRing } from "../../ui/buttons"
-import { formatLongDate } from "../../utils/date"
+import { formatLongDate, utcToZoned } from "../../utils/date"
 import { formatMinutes, meetingTimes } from "../../utils/meetings"
 import { Avatar } from "../employees/Avatar"
 import { useSession } from "../../session/useSession"
@@ -11,7 +11,7 @@ import { labelClass } from "../../ui/fields"
 import { ColorPicker } from "./ColorPicker"
 import { ConfirmDialog } from "../dialogs/ConfirmDialog"
 import { MeetingDialog } from "./MeetingDialog"
-import { CheckCircleOutlineOutlined, HighlightOff, HourglassEmptyOutlined, type SvgIconComponent } from "@mui/icons-material"
+import { CheckCircleOutlineOutlined, HighlightOff, HourglassEmptyOutlined, RepeatOutlined, type SvgIconComponent } from "@mui/icons-material"
 import {
 	changeMeetingColor,
 	deleteMeeting,
@@ -22,19 +22,30 @@ import {
 	type ParticipantResponseId,
 	type MeetingColor,
 	type MeetingPerson,
-	type MeetingResponse
+	type MeetingResponse,
+	meetingKey
 } from "../../api/meetings"
+import { changeSeriesColor, getMeetingSeries, respondToSeries } from "../../api/meetingSeries"
 
-type Props = DetailProps & {
+type Props = {
 	meetingId: number | null
+	occurrence: MeetingResponse | null
 }
 
-type DetailProps = {
+type OnCloseProps = {
 	onClose: () => void
+}
+
+type MeetingProps = {
 	onColorChanged: (id: number, color: MeetingColor) => void
 	onResponded: (id: number, response: ParticipantResponseId) => void
 	onCancelled: (id: number) => void
 	onUpdated: (meeting: MeetingResponse) => void
+}
+
+type SeriesProps = {
+	onSeriesColorChanged: (seriesId: number, color: MeetingColor) => void
+	onSeriesResponded: (seriesId: number, response: ParticipantResponseId) => void
 }
 
 const TAG = "rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
@@ -50,14 +61,19 @@ const PARTICIPANT_RESPONSES: Record<ParticipantResponseId, { icon: SvgIconCompon
 	[ParticipantResponse.Decline]: { icon: HighlightOff, label: "Décliné", className: "text-red-600" },
 }
 
-export function MeetingDetailDialog({ meetingId, onClose, onColorChanged, onResponded, onCancelled, onUpdated }: Props) {
+export function MeetingDetailDialog({ meetingId, occurrence, onClose, onColorChanged, onSeriesColorChanged, onResponded, onSeriesResponded, onCancelled, onUpdated }: Props & OnCloseProps & MeetingProps & SeriesProps) {
 	// Garde le dernier événement affiché pendant le fondu de fermeture.
-	const [shownId, setShownId] = useState(meetingId)
-	if (meetingId !== null && meetingId !== shownId) setShownId(meetingId)
+	const [shown, setShown] = useState({ meetingId, occurrence })
+	if ((meetingId !== null || occurrence !== null) && (meetingId !== shown.meetingId || occurrence !== shown.occurrence))
+		setShown({ meetingId, occurrence })
 	
 	return (
-		<Modal open={meetingId !== null} title="Détails de l'événement" onClose={onClose}>
-			{shownId !== null && <MeetingDetail key={shownId} id={shownId} onClose={onClose} onColorChanged={onColorChanged} onResponded={onResponded} onCancelled={onCancelled} onUpdated={onUpdated} />}
+		<Modal open={meetingId !== null || occurrence !== null} title="Détails de l'événement" onClose={onClose}>
+			{shown.occurrence !== null && shown.occurrence.seriesId !== null
+				? <OccurrenceDetail key={meetingKey(shown.occurrence)} occurrence={shown.occurrence} seriesId={shown.occurrence.seriesId} onClose={onClose} onSeriesColorChanged={onSeriesColorChanged} onSeriesResponded={onSeriesResponded} />
+				: shown.meetingId !== null &&
+					<MeetingDetail key={shown.meetingId} id={shown.meetingId} onClose={onClose} onColorChanged={onColorChanged} onResponded={onResponded} onCancelled={onCancelled} onUpdated={onUpdated} />
+			}
 		</Modal>
 	)
 }
@@ -78,7 +94,7 @@ function PersonChip({ person, myId }: { person: MeetingPerson, myId: number | un
 	)
 }
 
-export function MeetingDetail({ id, onClose, onColorChanged, onResponded, onCancelled, onUpdated }: { id: number } & DetailProps) {
+export function MeetingDetail({ id, onClose, onColorChanged, onResponded, onCancelled, onUpdated }: { id: number } & OnCloseProps & MeetingProps) {
 	const [colorBusy, setColorBusy] = useState(false)
 	const [colorError, setColorError] = useState<string | null>(null)
 	const [confirmOpen, setConfirmOpen] = useState(false)
@@ -267,6 +283,162 @@ export function MeetingDetail({ id, onClose, onColorChanged, onResponded, onCanc
 				onSaved={(result) => { onUpdated(result); setEditOpen(false)}}
 				meeting={data}
 			/>
+		</div>
+	)
+}
+
+export function OccurrenceDetail({ occurrence, seriesId, onClose, onSeriesColorChanged, onSeriesResponded }: { occurrence: MeetingResponse, seriesId: number } & OnCloseProps & SeriesProps) {
+	const [colorBusy, setColorBusy] = useState(false)
+	const [colorError, setColorError] = useState<string | null>(null)
+	const [responseBusy, setResponseBusy] = useState(false)
+	const [responseError, setResponseError] = useState<string | null>(null)
+	const [time] = useState(() => Date.now())
+
+	const { me } = useSession()
+	const { data, error, loading, retry, setData } = useAsync((signal) => getMeetingSeries(seriesId, signal), [seriesId])
+
+	if (loading) return <div className="mt-3"><p className="text-sm text-slate-500">Chargement…</p></div>
+	if (error) return <div className="mt-3"><ErrorBanner message={error} onRetry={retry} /></div>
+	if (!data) return null
+
+	const { series, ruleText, organizer, participants, myColor, myResponse, canEdit } = data
+
+	const title = occurrence.title
+	const description = occurrence.description
+	const start = utcToZoned(occurrence.startAt).minutes
+	const end = utcToZoned(occurrence.endAt).minutes
+	const date = utcToZoned(occurrence.startAt).date
+
+	const isParticipant = me?.employeeId === organizer.employeeId || participants.some(p => p.employeeId === me?.employeeId)
+	const canModify = canEdit && Date.parse(occurrence.startAt) > time
+
+	// Un invité (pas l'organisateur) répond à la série.
+	const canRespond = myResponse !== null && me?.employeeId !== organizer.employeeId
+
+	async function handleRespond(response: ParticipantResponseId) {
+		if (response === myResponse) return
+		setResponseBusy(true)
+		setResponseError(null)
+		try {
+			await respondToSeries(seriesId, response)
+			setData((d) => ({
+				...d,
+				participants: d.participants.map((p) => p.employeeId === me?.employeeId ? { ...p, response } : p),
+				myResponse: response,
+			}))
+			onSeriesResponded(seriesId, response)
+		} catch (e) {
+			setResponseError(e instanceof Error ? e.message : "Impossible d'enregistrer ta réponse à la série.")
+		} finally {
+			setResponseBusy(false)
+		}
+	}
+
+	async function handleColor(color: MeetingColor) {
+		setColorBusy(true)
+		setColorError(null)
+		try {
+			await changeSeriesColor(seriesId, color)
+			setData((d) => ({ ...d, myColor: color }))
+			onSeriesColorChanged(seriesId, color)
+		} catch (e) {
+			setColorError(e instanceof Error ? e.message : "Impossible de changer la couleur de la série.")
+		} finally {
+			setColorBusy(false)
+		}
+	}
+
+	return (
+		<div className="mt-3 space-y-4">
+			<div>
+				<p className="text-lg font-semibold text-slate-900">{title}</p>
+				<p className="text-sm text-slate-600 first-letter:uppercase">
+					{formatLongDate(date)}, {formatMinutes(start)} – {formatMinutes(end)}
+				</p>
+				<span className="flex items-center gap-1">
+					<span className="flex shrink-0 text-slate-600">
+						<RepeatOutlined fontSize="inherit" aria-hidden="true" />
+						<p className="sr-only">Se répète</p>
+					</span>
+					<p className="text-sm text-slate-600 first-letter:uppercase overflow-hidden">
+						{ruleText}
+					</p>
+				</span>
+			</div>
+
+			{canRespond && (
+				<div>
+					<p className={labelClass}>Ta réponse à la série</p>
+					<div className="mt-1 flex gap-2">
+						<button
+							type="button"
+							onClick={() => handleRespond(ParticipantResponse.Accepte)}
+							disabled={responseBusy}
+							aria-pressed={myResponse === ParticipantResponse.Accepte}
+							className={`${RESPONSE_BUTTON} ${myResponse === ParticipantResponse.Accepte ? RESPONSE_ACCEPTED : RESPONSE_IDLE}`}
+						>
+							<CheckCircleOutlineOutlined fontSize="small" />
+							Accepter
+						</button>
+						<button
+							type="button"
+							onClick={() => handleRespond(ParticipantResponse.Decline)}
+							disabled={responseBusy}
+							aria-pressed={myResponse === ParticipantResponse.Decline}
+							className={`${RESPONSE_BUTTON} ${myResponse === ParticipantResponse.Decline ? RESPONSE_DECLINED : RESPONSE_IDLE}`}
+						>
+							<HighlightOff fontSize="small" />
+							Décliner
+						</button>
+					</div>
+					{responseError && <div className="mt-2"><ErrorBanner message={responseError} /></div>}
+				</div>
+			)}
+
+			{(series.kind === MeetingKind.PersonalBlock || series.isTeamMeeting) && (
+				<ul className="flex flex-wrap gap-1.5">
+					{series.kind === MeetingKind.PersonalBlock && <li className={TAG}>Bloc personnel</li>}
+					{series.isFlexible && <li className={TAG}>Souple</li>}
+					{series.isTeamMeeting && <li className={TAG}>Meeting d'équipe</li>}
+				</ul>
+			)}
+
+			{description && (
+				<p className="whitespace-pre-line text-sm text-slate-700">{description}</p>
+			)}
+
+			<div>
+				<p className={labelClass}>Organisé par</p>
+				<div className="mt-1 flex">
+					<PersonChip person={organizer} myId={me?.employeeId} />
+				</div>
+			</div>
+
+			{participants.length > 0 && (
+				<div>
+					<p className={labelClass}>Participants</p>
+					<ul className="mt-1 flex flex-wrap gap-2" aria-label="Participants">
+						{participants.map((p) => (
+							<li key={p.employeeId}>
+								<PersonChip person={p} myId={me?.employeeId} />
+							</li>
+						))}
+					</ul>
+				</div>
+			)}
+
+			{isParticipant && myColor !== null && (
+				<div>
+					<ColorPicker legend="Ta couleur" value={myColor} onChange={handleColor} disabled={colorBusy} />
+					{colorError && <ErrorBanner message={colorError} />}
+				</div>
+			)}
+			
+			<div className="mt-6 flex justify-between">
+				<button type="button" onClick={onClose} className={secondaryButton}>
+					Fermer
+				</button>
+			</div>
 		</div>
 	)
 }

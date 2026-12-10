@@ -1,5 +1,6 @@
+import { RepeatOutlined } from "@mui/icons-material"
 import { DaySource, type EffectiveDay } from "../../api/calendar"
-import { ParticipantResponse, type MeetingResponse } from "../../api/meetings"
+import { meetingKey, ParticipantResponse, type MeetingResponse } from "../../api/meetings"
 import type { CalendarDensityId } from "../../api/preferences"
 import { focusRing } from "../../ui/buttons"
 import { MEETING_COLOR_STYLES } from "../../ui/meetingColors"
@@ -13,7 +14,7 @@ type Props = {
 	showNow: boolean
 	meetings: { meeting: MeetingResponse; from: number; to: number, column: number, columns: number }[]
 	density: CalendarDensityId
-	onOpenMeeting?: (id: number) => void
+	onOpenMeeting?: (meeting: MeetingResponse) => void
 }
 
 const hatched = "bg-[repeating-linear-gradient(135deg,var(--color-slate-100)_0_6px,transparent_6px_12px)]"
@@ -72,10 +73,10 @@ export function DayColumn({ day, startHour, pastPx, showNow, meetings, density, 
 					const height = (minutesToPx(m.to, startHour, density) - minutesToPx(m.from, startHour, density))
 					return (
 						<Block
-							key={m.meeting.id}
-							title={`${m.meeting.title}, ${formatMinutes(m.from)} – ${formatMinutes(m.to)}`}
+							key={meetingKey(m.meeting)}
+							title={`${m.meeting.title}, ${formatMinutes(m.from)} – ${formatMinutes(m.to)}${m.meeting.seriesId !== null ? ", se répète" : ""}`}
 							type={onOpenMeeting ? "button" : undefined}
-							onClick={() => onOpenMeeting?.(m.meeting.id)}
+							onClick={() => onOpenMeeting?.(m.meeting)}
 							className={`
 								absolute ring-1 ring-white overflow-hidden rounded-md text-xs px-1.5 pointer-events-auto 
 								${(height < 20) ? "py-0 leading-tight" : "py-0.5"}
@@ -86,7 +87,15 @@ export function DayColumn({ day, startHour, pastPx, showNow, meetings, density, 
 							`}
 							style={{ top: minutesToPx(m.from, startHour, density), left: `${(m.column / m.columns) * 100}%`, width: `calc(${100 / m.columns}% - 2px)`, height: height}}
 						>
-							<p className={`truncate font-medium ${m.meeting.myResponse === ParticipantResponse.Decline ? "line-through" : ""}`}>{m.meeting.title}</p>
+							<span className="flex items-center gap-1">
+								{m.meeting.seriesId !== null && (
+									<span className="flex shrink-0">
+										<RepeatOutlined fontSize="inherit" aria-hidden="true" />
+										<p className="sr-only">Se répète</p>
+									</span>
+								)}
+								<p className={`truncate font-medium min-w-0 ${m.meeting.myResponse === ParticipantResponse.Decline ? "line-through" : ""}`}>{m.meeting.title}</p>
+							</span>
 							{(height >= 36) && <p className="truncate">{formatMinutes(m.from)} – {formatMinutes(m.to)}</p>}
 						</Block>
 					)

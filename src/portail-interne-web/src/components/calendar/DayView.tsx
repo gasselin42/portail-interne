@@ -12,7 +12,7 @@ type Props = {
 	meetings?: MeetingResponse[]
 	range?: CalendarHourRangeId
 	density?: CalendarDensityId
-	onOpenMeeting?: (id: number) => void
+	onOpenMeeting?: (meeting: MeetingResponse) => void
 	/** Dans une carte (un widget) : sans bordure ni ombre, pour éviter la double bordure. */
 	embedded?: boolean
 }

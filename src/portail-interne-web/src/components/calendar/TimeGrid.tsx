@@ -14,7 +14,7 @@ type Props = {
 	range: CalendarHourRangeId
 	density: CalendarDensityId
 	meetings: MeetingResponse[]
-	onOpenMeeting?: (id: number) => void
+	onOpenMeeting?: (meeting: MeetingResponse) => void
 }
 
 export function TimeGrid({ days, range, density, meetings, onOpenMeeting }: Props) {

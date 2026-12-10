@@ -119,6 +119,8 @@ export function CalendarPage() {
 	const vueParam = searchParams.get("vue")
 	const newEventOpen = searchParams.get("nouvel-evenement") === "1"
 	const meetingParam = searchParams.get("evenement")
+	const serieParam = searchParams.get("serie")
+	const occurrenceParam = searchParams.get("occurrence")
 
 	// Le test ignore une URL trafiquée comme ?evenement=abc
 	const openedMeetingId = meetingParam && /^\d+$/.test(meetingParam) ? Number(meetingParam) : null
@@ -146,6 +148,7 @@ export function CalendarPage() {
 	const meetings = calendar?.meetings ?? []
 	const range = preferences?.calendarHourRange
 	const density = preferences?.calendarDensity
+	const openedOccurrence = meetings.find(m => m.seriesId === Number(serieParam) && m.originalStartLocal === occurrenceParam) ?? null
 
 	const containsToday =
 		view === "mois" ? startOfMonth(date) === startOfMonth(today) : from <= today && today <= to
@@ -167,8 +170,20 @@ export function CalendarPage() {
 	const openNew = () => setSearchParams((prev) => { prev.set("nouvel-evenement", "1"); return prev })
 	const closeNew = () => setSearchParams((prev) => { prev.delete("nouvel-evenement"); return prev }, { replace: true })
 
-	const openMeeting = (id: number) => setSearchParams((prev) => { prev.set("evenement", String(id)); return prev })
-	const closeMeeting = () => setSearchParams((prev) => { prev.delete("evenement"); return prev }, { replace: true })
+	const openMeeting = (meeting: MeetingResponse) => setSearchParams((prev) => {
+		if (meeting.seriesId !== null && meeting.originalStartLocal !== null) {
+			prev.set("serie", String(meeting.seriesId))
+			prev.set("occurrence", meeting.originalStartLocal)
+		}
+		else
+			prev.set("evenement", String(meeting.id))
+		
+		return prev
+	})
+
+	const closeMeeting = () => setSearchParams((prev) => {
+		prev.delete("evenement"); prev.delete("serie"); prev.delete("occurrence"); return prev 
+	}, { replace: true })
 
 	function handleCreated(meeting: MeetingResponse) {
 		closeNew()
@@ -186,6 +201,14 @@ export function CalendarPage() {
 
 	function handleResponded(id: number, response: ParticipantResponseId) {
 		setData(([c, p]) => [{ ...c, meetings: c.meetings.map((m) => m.id === id ? { ...m, myResponse: response } : m) }, p])
+	}
+
+	function handleSeriesColorChanged(seriesId: number, color: MeetingColor) {
+		setData(([c, p]) => [{ ...c, meetings: c.meetings.map((m) => m.seriesId === seriesId ? { ...m, color } : m) }, p])
+	}
+
+	function handleSeriesResponded(seriesId: number, response: ParticipantResponseId) {
+		setData(([c, p]) => [{ ...c, meetings: c.meetings.map((m) => m.seriesId === seriesId ? { ...m, myResponse: response } : m) }, p])
 	}
 
 	function handleCancelled(id: number) {
@@ -348,7 +371,17 @@ export function CalendarPage() {
 				</ul>
 			</div>
 			<MeetingDialog open={newEventOpen} initialDate={date} onClose={closeNew} onSaved={handleCreated} onSeriesCreated={handleSeriesCreated} />
-			<MeetingDetailDialog meetingId={openedMeetingId} onClose={closeMeeting} onColorChanged={handleColorChanged} onResponded={handleResponded} onCancelled={handleCancelled} onUpdated={handleUpdated} />
+			<MeetingDetailDialog
+				meetingId={openedMeetingId}
+				occurrence={openedOccurrence}
+				onClose={closeMeeting}
+				onColorChanged={handleColorChanged}
+				onSeriesColorChanged={handleSeriesColorChanged}
+				onSeriesResponded={handleSeriesResponded}
+				onResponded={handleResponded}
+				onCancelled={handleCancelled}
+				onUpdated={handleUpdated}
+			/>
 		</div>
 	)
 }

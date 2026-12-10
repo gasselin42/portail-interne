@@ -1,5 +1,5 @@
 import { apiFetch, readApiError } from "./client"
-import type { CreateMeetingRequest, MeetingConflict, MeetingKindId, MeetingOutsideHours } from "./meetings"
+import type { CreateMeetingRequest, MeetingColor, MeetingConflict, MeetingKindId, MeetingOutsideHours, MeetingPerson, ParticipantResponseId } from "./meetings"
 
 export const RecurrenceFrequency = {
 	Daily: 0,
@@ -43,6 +43,16 @@ export type MeetingSeriesResponse = {
 	issues: SeriesOccurrenceIssue[]
 }
 
+export type MeetingSeriesDetailResponse = {
+	series: MeetingSeriesResponse
+	ruleText: string
+	organizer: MeetingPerson
+	participants: MeetingPerson[]
+	myColor: MeetingColor | null
+	myResponse: ParticipantResponseId | null
+	canEdit: boolean
+}
+
 export type SeriesOccurrenceIssue = {
 	startAt: string
 	endAt: string
@@ -82,4 +92,32 @@ export async function createMeetingSeries(request: CreateMeetingSeriesRequest): 
 	}
 
 	return { status: "created", meeting: (await res.json()) as MeetingSeriesResponse }
+}
+
+export async function getMeetingSeries(id: number, signal?: AbortSignal): Promise<MeetingSeriesDetailResponse> {
+	const res = await apiFetch(`/api/meeting-series/${id}`, { signal })
+	if (!res.ok) {
+		throw new Error(await readApiError(res, "Impossible de charger la série"))
+	}
+	return (await res.json()) as MeetingSeriesDetailResponse
+}
+
+export async function respondToSeries(id: number, response: ParticipantResponseId): Promise<void> {
+	const res = await apiFetch(`/api/meeting-series/${id}/response`, {
+		method: "PUT",
+		body: JSON.stringify({ response })
+	})
+	if (!res.ok) {
+		throw new Error(await readApiError(res, "Impossible d'enregistrer ta réponse"))
+	}
+}
+
+export async function changeSeriesColor(id: number, color: MeetingColor): Promise<void> {
+	const res = await apiFetch(`/api/meeting-series/${id}/color`, {
+		method: "PUT",
+		body: JSON.stringify({ color })
+	})
+	if (!res.ok) {
+		throw new Error(await readApiError(res, "Impossible de changer la couleur"))
+	}
 }
