@@ -86,7 +86,7 @@ export function EmployeeCombobox({
 							onChange={(event) => setQuery(event.target.value)}
 							autoComplete="off"
 							spellCheck={false}
-							className={`${fieldBase} pl-3 pr-9`}
+							className={`${fieldBase} pl-3 pr-9 py-2.5`}
 							ref={inputRef}
 						/>
 						{value && (

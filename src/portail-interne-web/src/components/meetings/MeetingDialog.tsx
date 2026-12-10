@@ -4,7 +4,7 @@ import { ErrorBanner } from "../feedback/Banner"
 import { focusRing, primaryButton, secondaryButton } from "../../ui/buttons"
 import { inputClass, labelClass } from "../../ui/fields"
 import { SegmentedControl } from "../common/SegmentedControl"
-import { zonedToUtc } from "../../utils/date"
+import { getWeekDay, zonedToUtc } from "../../utils/date"
 import { earliestStart, endOptions, firstBookableDate, formatOptionTime, meetingTimes, startOptions } from "../../utils/meetings"
 import { useSession } from "../../session/useSession"
 import type { EmployeeOption } from "../../api/employees"
@@ -26,6 +26,9 @@ import {
 	updateMeeting,
 	type MeetingFormRequest
 } from "../../api/meetings"
+import { RecurrenceFields } from "./RecurrenceFields"
+import { createMeetingSeries, type RecurrenceRule, type SeriesConflictResponse } from "../../api/meetingSeries"
+import { SeriesConflictPanel } from "./SeriesConflictPanel"
 
 type Props = FormProps & {
 	open: boolean
@@ -35,6 +38,7 @@ type FormProps = {
 	initialDate: string
 	onClose: () => void
 	onSaved: (meeting: MeetingResponse) => void
+	onSeriesCreated?: () => void
 	meeting?: MeetingDetailResponse
 }
 
@@ -43,15 +47,15 @@ const KIND_OPTIONS: { value: MeetingKindId; label: string }[] = [
 	{ value: MeetingKind.PersonalBlock, label: "Bloc personnel" },
 ]
 
-export function MeetingDialog({ open, initialDate, onClose, onSaved, meeting }: Props) {
+export function MeetingDialog({ open, initialDate, onClose, onSeriesCreated, onSaved, meeting }: Props) {
 	return (
 		<Modal open={open} title={meeting !== undefined ? "Modifier l'événement" : "Nouvel événement"} onClose={onClose} size="xl">
-			<MeetingForm initialDate={initialDate} onClose={onClose} onSaved={onSaved} meeting={meeting} />
+			<MeetingForm initialDate={initialDate} onClose={onClose} onSaved={onSaved} onSeriesCreated={onSeriesCreated} meeting={meeting} />
 		</Modal>
 	)
 }
 
-function MeetingForm({ initialDate, onClose, onSaved, meeting }: FormProps) {
+function MeetingForm({ initialDate, onClose, onSaved, onSeriesCreated, meeting }: FormProps) {
 	const startDate = initialDate < firstBookableDate() ? firstBookableDate() : initialDate
 	const startTime = Math.max(540, earliestStart(startDate))
 
@@ -63,6 +67,7 @@ function MeetingForm({ initialDate, onClose, onSaved, meeting }: FormProps) {
 	const [date, setDate] = useState<string>(times?.date ?? startDate)
 	const [start, setStart] = useState(times?.start ?? startTime)
 	const [end, setEnd] = useState(times?.end ?? Math.min(startTime + 60, 1440))
+	const [recurrenceRule, setRecurrenceRule] = useState<RecurrenceRule | null>(null)
 	const [participants, setParticipants] = useState<EmployeeOption[]>(meeting?.participants.map((p) => ({ id: p.employeeId, firstName: p.firstName, lastName: p.lastName })) ?? [])
 	const [isFlexible, setIsFlexible] = useState(meeting?.meeting.isFlexible ?? false)
 	const [color, setColor] = useState<MeetingColor>(meeting?.meeting.color ?? "blue")
@@ -71,7 +76,7 @@ function MeetingForm({ initialDate, onClose, onSaved, meeting }: FormProps) {
 
 	const { me } = useSession()
 
-	const [conflict, setConflict] = useState<{ response: MeetingConflictResponse; requestKey: string } | null>(null)
+	const [conflict, setConflict] = useState<{ response: MeetingConflictResponse | SeriesConflictResponse; requestKey: string } | null>(null)
 
 	// Les champs communs à la création et à la modification (sans la confirmation).
 	const form: Omit<MeetingFormRequest, "confirmConflicts"> = {
@@ -85,11 +90,12 @@ function MeetingForm({ initialDate, onClose, onSaved, meeting }: FormProps) {
 
 	// La requête de création, telle que le formulaire la décrit maintenant.
 	const draft: Omit<CreateMeetingRequest, "confirmConflicts"> = { ...form, kind, color }
-
-	const draftKey = JSON.stringify(draft)
+	const draftKey = JSON.stringify({ ...draft, recurrenceRule })
 
 	// L'avertissement ne vaut que pour la requête exacte qui l'a reçu.
-	const pendingConflict = conflict?.requestKey === draftKey ? conflict.response : null
+	const current = conflict?.requestKey === draftKey ? conflict.response : null
+	const pendingConflict = current !== null && !("occurrences" in current) ? current : null
+	const pendingSeriesConflict = current !== null && "occurrences" in current ? current : null
 
 	async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
 		e.preventDefault()
@@ -104,11 +110,20 @@ function MeetingForm({ initialDate, onClose, onSaved, meeting }: FormProps) {
 			
 			setBusy(true)
 
+			if (meeting === undefined && recurrenceRule !== null) {
+				const result = await createMeetingSeries({ ...draft, ...recurrenceRule, confirmConflicts: current !== null })
+				if (result.status === "conflict")
+					setConflict({ response: result.conflict, requestKey: draftKey })
+				else
+					onSeriesCreated?.()
+				return // passe par le finally quand même
+			}
+
 			const result = meeting
-				? await updateMeeting(meeting.meeting.id, { ...form, confirmConflicts: pendingConflict !== null })
+				? await updateMeeting(meeting.meeting.id, { ...form, confirmConflicts: current !== null })
 				: await createMeeting({
 					...draft,
-					confirmConflicts: pendingConflict !== null
+					confirmConflicts: current !== null
 				})
 
 			if (result.status === "conflict")
@@ -203,6 +218,14 @@ function MeetingForm({ initialDate, onClose, onSaved, meeting }: FormProps) {
 								const newDate = e.target.value
 								if (newDate === "") return
 								setDate(newDate)
+								if (recurrenceRule !== null) {
+									const newDay = 1 << ((getWeekDay(newDate) + 6) % 7)
+									setRecurrenceRule({
+										...recurrenceRule,
+										until: recurrenceRule.until !== null && recurrenceRule.until < newDate ? newDate : recurrenceRule.until,
+										daysOfWeek: recurrenceRule.daysOfWeek !== null ? recurrenceRule.daysOfWeek | newDay : null,
+									})
+								}
 								if (start < earliestStart(newDate))
 									moveStart(earliestStart(newDate))
 							}}
@@ -246,6 +269,7 @@ function MeetingForm({ initialDate, onClose, onSaved, meeting }: FormProps) {
 						</select>
 					</div>
 				</div>
+				{meeting === undefined && <RecurrenceFields rule={recurrenceRule} date={date} start={start} onChange={setRecurrenceRule} />}
 				<div className={`mt-5 grid gap-5 items-start ${meeting === undefined ? "sm:grid-cols-2" : ""}`}>
 					<div>
 						{kind === MeetingKind.Meeting && (
@@ -323,6 +347,7 @@ function MeetingForm({ initialDate, onClose, onSaved, meeting }: FormProps) {
 			</div>
 			{error && <div className="mt-3"><ErrorBanner message={error} /></div>}
 			{pendingConflict && <MeetingConflictPanel conflict={pendingConflict} myId={me?.employeeId} isEditing={meeting !== undefined} />}
+			{pendingSeriesConflict && <SeriesConflictPanel conflict={pendingSeriesConflict} myId={me?.employeeId} />}
 			<div className="mt-6 flex justify-end gap-3">
 				<button type="button" onClick={onClose} disabled={busy} className={secondaryButton}>
 					Annuler
@@ -331,8 +356,8 @@ function MeetingForm({ initialDate, onClose, onSaved, meeting }: FormProps) {
 					<span className="grid">
 						<span className={`col-start-1 row-start-1 ${busy ? "invisible" : ""}`}>
 							{meeting
-								? pendingConflict ? "Enregistrer quand même" : "Enregistrer"
-								: pendingConflict ? "Créer quand même" : "Créer"
+								? current !== null ? "Enregistrer quand même" : "Enregistrer"
+								: current !== null ? "Créer quand même" : "Créer"
 							}
 						</span>
 						<span className={`col-start-1 row-start-1 ${busy ? "" : "invisible"}`}>

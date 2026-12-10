@@ -38,9 +38,9 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 
 ## Frontend (React)
 
-- [ ] 10. Écran **Créer un meeting** : option « Répéter » (fréquence, intervalle, jours, fin)
-  - [ ] Aperçu en clair : « Toutes les 2 semaines le lundi et le mercredi à 10h, jusqu’au 31 déc. »
-  - [ ] Liste des occurrences en conflit avant d’enregistrer
+- [x] 10. Écran **Créer un meeting** : option « Répéter » (fréquence, intervalle, jours, fin)
+  - [x] Aperçu en clair : « Toutes les 2 semaines le lundi et le mercredi à 10h, jusqu’au 31 déc. »
+  - [x] Liste des occurrences en conflit avant d’enregistrer
 - [ ] 11. Icône de récurrence sur les occurrences (grille horaire et vue mois)
 - [ ] 12. Boîte de dialogue au moment de modifier ou d’annuler : **Cette occurrence / Les suivantes / Toutes**
 - [ ] 13. Détail d’une occurrence : règle de la série affichée, lien vers la série

@@ -1,5 +1,13 @@
-import type { MeetingResponse } from "../api/meetings"
+import { OutsideHoursReason, type MeetingResponse, type OutsideHoursReasonId } from "../api/meetings"
 import { addDays, formatTime, nowTime, todayIso, utcToZoned } from "./date"
+
+/** Pourquoi un créneau tombe hors de l'horaire de quelqu'un, en mots simples. */
+export const REASON_LABELS: Record<OutsideHoursReasonId, string> = {
+	[OutsideHoursReason.NotWorking]: "jour non travaillé",
+	[OutsideHoursReason.Holiday]: "jour férié",
+	[OutsideHoursReason.OutsideHours]: "hors des heures de travail",
+	[OutsideHoursReason.Absence]: "absence prévue",
+}
 
 export function minutesToTime(minutes: number): string {
 	return Math.floor(minutes / 60).toString().padStart(2, "0") + ":" + (minutes % 60).toString().padStart(2, "0")

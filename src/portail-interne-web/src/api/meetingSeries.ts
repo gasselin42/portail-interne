@@ -1,0 +1,85 @@
+import { apiFetch, readApiError } from "./client"
+import type { CreateMeetingRequest, MeetingConflict, MeetingKindId, MeetingOutsideHours } from "./meetings"
+
+export const RecurrenceFrequency = {
+	Daily: 0,
+	Weekly: 1,
+	Monthly: 2
+} as const
+
+export type RecurrenceFrequencyId = (typeof RecurrenceFrequency)[keyof typeof RecurrenceFrequency]
+
+export const WeekDays = {
+	Monday: 1,
+	Tuesday: 2,
+	Wednesday: 4,
+	Thursday: 8,
+	Friday: 16,
+	Saturday: 32,
+	Sunday: 64
+} as const
+
+export type WeekDaysId = (typeof WeekDays)[keyof typeof WeekDays]
+
+export const DAY_NAMES = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+
+export type CreateMeetingSeriesRequest = RecurrenceRule & CreateMeetingRequest
+
+export type MeetingSeriesResponse = {
+	id: number
+	organizerId: number
+	kind: MeetingKindId
+	title: string
+	description: string | null
+	isTeamMeeting: boolean
+	isFlexible: boolean
+	frequency: RecurrenceFrequencyId
+	interval: number
+	daysOfWeek: number | null
+	until: string | null
+	count: number | null
+	firstStartAt: string
+	firstEndAt: string
+	issues: SeriesOccurrenceIssue[]
+}
+
+export type SeriesOccurrenceIssue = {
+	startAt: string
+	endAt: string
+	onLeave: string[]
+	conflicts: MeetingConflict[]
+	outsideHours: MeetingOutsideHours[]
+}
+
+export type SeriesConflictResponse = {
+	message: string
+	occurrences: SeriesOccurrenceIssue[]
+}
+
+export type RecurrenceRule = {
+	frequency: RecurrenceFrequencyId
+	interval: number
+	daysOfWeek: number | null
+	until: string | null
+	count: number | null
+}
+
+export type CreateMeetingSeriesResult =
+	| { status: "created"; meeting: MeetingSeriesResponse }
+	| { status: "conflict"; conflict: SeriesConflictResponse }
+
+export async function createMeetingSeries(request: CreateMeetingSeriesRequest): Promise<CreateMeetingSeriesResult> {
+	const res = await apiFetch("/api/meeting-series", {
+		method: "POST",
+		body: JSON.stringify(request)
+	})
+	
+	if (res.status === 409) {
+		return { status: "conflict", conflict: (await res.json()) as SeriesConflictResponse }
+	}
+	else if (!res.ok) {
+		throw new Error(await readApiError(res, "Impossible de créer la série"))
+	}
+
+	return { status: "created", meeting: (await res.json()) as MeetingSeriesResponse }
+}

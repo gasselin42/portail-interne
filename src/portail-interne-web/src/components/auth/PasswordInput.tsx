@@ -36,7 +36,7 @@ export function PasswordInput({
 					autoCorrect="off"
 					spellCheck={false}
 					aria-describedby={hint ? `${id}-hint` : undefined}
-					className={`${fieldBase} pl-3 pr-10`}
+					className={`${fieldBase} pl-3 pr-10 py-2.5`}
 					required
 				/>
 				<button
