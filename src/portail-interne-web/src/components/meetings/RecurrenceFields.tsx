@@ -9,6 +9,7 @@ type Props = {
 	rule: RecurrenceRule | null
 	date: string 
 	start: number
+	locked: boolean
 	onChange: (rule: RecurrenceRule | null) => void
 }
 
@@ -18,10 +19,10 @@ const FREQUENCY_LABEL: Record<RecurrenceFrequencyId, string> = {
 	[RecurrenceFrequency.Monthly]: "mois",
 }
 
-export function RecurrenceFields({ rule, date, start, onChange }: Props) {
+export function RecurrenceFields({ rule, date, start, locked, onChange }: Props) {
 	const [intervalText, setIntervalText] = useState(String(rule?.interval ?? 1))
 	const [dateText, setDateText] = useState(rule?.until ?? date)
-	const [occurrencesText, setOccurrencesText] = useState(String(10))
+	const [occurrencesText, setOccurrencesText] = useState(String(rule?.count ?? 10))
 	const dateDay = 1 << ((getWeekDay(date) + 6) % 7)
 
 	return (
@@ -32,7 +33,8 @@ export function RecurrenceFields({ rule, date, start, onChange }: Props) {
 					<label className="flex items-center gap-2 font-normal text-slate-900 min-h-8">
 						<input
 							type="checkbox"
-							checked={rule !== null}
+							checked={rule !== null || locked}
+							disabled={locked}
 							onChange={(e) => {
 								setIntervalText("1")
 								onChange(e.target.checked

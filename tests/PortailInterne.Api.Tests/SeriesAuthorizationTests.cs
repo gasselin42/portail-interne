@@ -132,6 +132,60 @@ public class SeriesAuthorizationTests
 		Assert.Equal(Utc(2026, 10, 19, 14), detail.Series.FirstStartAt); // l'instant ne dépend pas de qui regarde
 	}
 
+	/// <summary>
+	/// « Après 10 occurrences » : le détail donne la date de la 10e (sert à « cette occurrence et les suivantes »).
+	/// Une occurrence annulée compte quand même : la fin ne bouge pas.
+	/// </summary>
+	[Fact]
+	public async Task Le_detail_donne_la_date_de_la_derniere_occurrence_d_une_serie_N_fois()
+	{
+		using var api = new ApiFactory().Start();
+		var team = api.Team;
+		var sam = await api.LoginAsync("sam@test.local");
+		var id = await CreateSeriesAsync(sam, MeetingKind.Meeting, [team.Jane.Id]);
+
+		var detail = (await sam.GetFromJsonAsync<MeetingSeriesDetailResponse>($"/api/meeting-series/{id}"))!;
+		Assert.Equal(new DateOnly(2026, 12, 21), detail.LastDate); // 10e lundi depuis le 19 octobre
+
+		var cancel = await sam.DeleteAsync($"/api/meeting-series/{id}/occurrence?originalStart=2026-10-26T10:00:00");
+		Assert.Equal(HttpStatusCode.NoContent, cancel.StatusCode);
+
+		detail = (await sam.GetFromJsonAsync<MeetingSeriesDetailResponse>($"/api/meeting-series/{id}"))!;
+		Assert.Equal(new DateOnly(2026, 12, 21), detail.LastDate);
+	}
+
+	/// <summary>
+	/// Sans « N fois » (fin à une date ou sans fin), LastDate est null : la date de fin est déjà dans la règle, ou il n'y en a pas.
+	/// </summary>
+	[Theory]
+	[InlineData("2026-12-14")]
+	[InlineData(null)]
+	public async Task Le_detail_n_a_pas_de_derniere_date_sans_nombre_d_occurrences(string? until)
+	{
+		using var api = new ApiFactory().Start();
+		var team = api.Team;
+		var sam = await api.LoginAsync("sam@test.local");
+		var res = await sam.PostAsJsonAsync("/api/meeting-series", new
+		{
+			kind = MeetingKind.Meeting,
+			title = "Revue",
+			startAt = "2026-10-19T14:00:00Z",
+			endAt = "2026-10-19T15:00:00Z",
+			participantIds = new[] { team.Jane.Id },
+			frequency = RecurrenceFrequency.Weekly,
+			interval = 1,
+			daysOfWeek = (int)WeekDays.Monday,
+			until,
+			confirmConflicts = true, // sans fin, les 12 mois vérifiés croisent des fériés
+		});
+		Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+		var id = (await res.Content.ReadFromJsonAsync<MeetingSeriesResponse>())!.Id;
+
+		var detail = (await sam.GetFromJsonAsync<MeetingSeriesDetailResponse>($"/api/meeting-series/{id}"))!;
+
+		Assert.Null(detail.LastDate);
+	}
+
 	// ─── Couleur ───────────────────────────────────────────────────────────
 
 	[Fact]

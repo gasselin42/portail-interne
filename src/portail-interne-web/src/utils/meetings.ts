@@ -69,9 +69,9 @@ export function meetingSlice(meeting: MeetingResponse, date: string): { from: nu
 	return startAt === endAt ? null : { from: startAt, to: endAt }
 }
 
-export function meetingTimes(meeting: MeetingResponse): { date: string, start: number, end: number } {
-	const start = utcToZoned(meeting.startAt)
-	const end = utcToZoned(meeting.endAt)
+export function meetingTimes({ startAt, endAt }: { startAt: string, endAt: string }): { date: string, start: number, end: number } {
+	const start = utcToZoned(startAt)
+	const end = utcToZoned(endAt)
 	const endMinutes = end.date !== start.date ? 1440 : end.minutes
 	return { date: start.date, start: start.minutes, end: endMinutes }
 }

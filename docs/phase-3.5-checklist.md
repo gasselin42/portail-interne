@@ -42,7 +42,7 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
   - [x] Aperçu en clair : « Toutes les 2 semaines le lundi et le mercredi à 10h, jusqu’au 31 déc. »
   - [x] Liste des occurrences en conflit avant d’enregistrer
 - [x] 11. Icône de récurrence sur les occurrences (grille horaire et vue mois)
-- [ ] 12. Boîte de dialogue au moment de modifier ou d’annuler : **Cette occurrence / Les suivantes / Toutes**
+- [x] 12. Boîte de dialogue au moment de modifier ou d’annuler : **Cette occurrence / Les suivantes / Toutes**
 - [x] 13. Détail d’une occurrence : règle de la série affichée, lien vers la série
 - [ ] 14. Bouton **Trouver un créneau** dans l’écran de création : 3 propositions dans le fuseau de l’organisateur ; un clic remplit date et heures
 
@@ -96,3 +96,4 @@ _(À remplir au fil de l’eau)_
   - « Modifier toute la série » : titre ou description seulement → sur place, passé compris (corriger une faute) ; heure, règle ou **participants** → coupée à la prochaine occurrence à venir (le passé garde son heure et ses participants). Pas encore commencée : modifiée sur place
 - Ajout (2026-12-02) : champ **Lieu** en fin de phase (étapes 15 à 17). « Lieu » (texte ou lien) reste distinct de la **salle réservée** de la phase 4 : un meeting hybride a les deux, le détail affiche les deux. Le lien Maps devient surtout utile en phase 4, quand les lieux internes passeront par le choix de salle et que le texte libre servira aux adresses externes
 - À trancher à l’étape 15 : changer le lieu de « toute la série » déjà commencée → sur place comme le titre (corriger une adresse), ou coupée comme l’heure (le passé garde l’ancien lieu) ? Recommandation : **coupée**, un déménagement est un vrai changement
+- Décision (2026-12-10) : « Cette occurrence » ne change que le **titre, la description et l’heure** (et le lieu à l’étape 15) ; les **participants** restent ceux de la série. Participants propres à une occurrence : idée pour plus tard (table par exception, conflits, libre / occupé, notifications, réponses)

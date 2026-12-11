@@ -25,7 +25,8 @@ import {
 	type MeetingResponse,
 	meetingKey
 } from "../../api/meetings"
-import { changeSeriesColor, getMeetingSeries, respondToSeries } from "../../api/meetingSeries"
+import { changeSeriesColor, deleteOccurrence, deleteSeries, getMeetingSeries, respondToSeries, type SeriesScope } from "../../api/meetingSeries"
+import { SeriesScopeFields } from "./SeriesScopeFields"
 
 type Props = {
 	meetingId: number | null
@@ -46,6 +47,7 @@ type MeetingProps = {
 type SeriesProps = {
 	onSeriesColorChanged: (seriesId: number, color: MeetingColor) => void
 	onSeriesResponded: (seriesId: number, response: ParticipantResponseId) => void
+	onSeriesChanged: (seriesId: number) => void
 }
 
 const TAG = "rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
@@ -61,7 +63,7 @@ const PARTICIPANT_RESPONSES: Record<ParticipantResponseId, { icon: SvgIconCompon
 	[ParticipantResponse.Decline]: { icon: HighlightOff, label: "Décliné", className: "text-red-600" },
 }
 
-export function MeetingDetailDialog({ meetingId, occurrence, onClose, onColorChanged, onSeriesColorChanged, onResponded, onSeriesResponded, onCancelled, onUpdated }: Props & OnCloseProps & MeetingProps & SeriesProps) {
+export function MeetingDetailDialog({ meetingId, occurrence, onClose, onColorChanged, onSeriesColorChanged, onResponded, onSeriesResponded, onSeriesChanged, onCancelled, onUpdated }: Props & OnCloseProps & MeetingProps & SeriesProps) {
 	// Garde le dernier événement affiché pendant le fondu de fermeture.
 	const [shown, setShown] = useState({ meetingId, occurrence })
 	if ((meetingId !== null || occurrence !== null) && (meetingId !== shown.meetingId || occurrence !== shown.occurrence))
@@ -70,7 +72,7 @@ export function MeetingDetailDialog({ meetingId, occurrence, onClose, onColorCha
 	return (
 		<Modal open={meetingId !== null || occurrence !== null} title="Détails de l'événement" onClose={onClose}>
 			{shown.occurrence !== null && shown.occurrence.seriesId !== null
-				? <OccurrenceDetail key={meetingKey(shown.occurrence)} occurrence={shown.occurrence} seriesId={shown.occurrence.seriesId} onClose={onClose} onSeriesColorChanged={onSeriesColorChanged} onSeriesResponded={onSeriesResponded} />
+				? <OccurrenceDetail key={meetingKey(shown.occurrence)} occurrence={shown.occurrence} seriesId={shown.occurrence.seriesId} onClose={onClose} onSeriesColorChanged={onSeriesColorChanged} onSeriesResponded={onSeriesResponded} onSeriesChanged={onSeriesChanged} />
 				: shown.meetingId !== null &&
 					<MeetingDetail key={shown.meetingId} id={shown.meetingId} onClose={onClose} onColorChanged={onColorChanged} onResponded={onResponded} onCancelled={onCancelled} onUpdated={onUpdated} />
 			}
@@ -287,11 +289,14 @@ export function MeetingDetail({ id, onClose, onColorChanged, onResponded, onCanc
 	)
 }
 
-export function OccurrenceDetail({ occurrence, seriesId, onClose, onSeriesColorChanged, onSeriesResponded }: { occurrence: MeetingResponse, seriesId: number } & OnCloseProps & SeriesProps) {
+export function OccurrenceDetail({ occurrence, seriesId, onClose, onSeriesColorChanged, onSeriesResponded, onSeriesChanged }: { occurrence: MeetingResponse, seriesId: number } & OnCloseProps & SeriesProps) {
 	const [colorBusy, setColorBusy] = useState(false)
 	const [colorError, setColorError] = useState<string | null>(null)
+	const [cancelError, setCancelError] = useState<string | null>(null)
 	const [responseBusy, setResponseBusy] = useState(false)
 	const [responseError, setResponseError] = useState<string | null>(null)
+	const [action, setAction] = useState<"edit" | "cancel" | "form" | null>(null)
+	const [scope, setScope] = useState<SeriesScope>("occurrence")
 	const [time] = useState(() => Date.now())
 
 	const { me } = useSession()
@@ -345,6 +350,22 @@ export function OccurrenceDetail({ occurrence, seriesId, onClose, onSeriesColorC
 			setColorError(e instanceof Error ? e.message : "Impossible de changer la couleur de la série.")
 		} finally {
 			setColorBusy(false)
+		}
+	}
+
+	async function handleCancel()
+	{
+		setCancelError(null)
+		try {
+			await (scope === "occurrence"
+				? deleteOccurrence(seriesId, occurrence.originalStartLocal!)
+				: scope === "following"
+					? deleteSeries(seriesId, occurrence.originalStartLocal)
+					: deleteSeries(seriesId, null))
+			onSeriesChanged(seriesId)
+			setAction(null)
+		} catch (e) {
+			setCancelError(e instanceof Error ? e.message : `Impossible de supprimer ${scope === "occurrence" ? "l'événement" : scope === "following" ? "les événements" : "la série"}.`)
 		}
 	}
 
@@ -435,10 +456,59 @@ export function OccurrenceDetail({ occurrence, seriesId, onClose, onSeriesColorC
 			)}
 			
 			<div className="mt-6 flex justify-between">
+				{canModify && (
+					<div className="flex gap-1">
+						<button type="button" className={secondaryButton} onClick={() => { setAction("edit") }}>
+							Modifier
+						</button>
+						<button type="button" className={dangerButton} onClick={() => { setCancelError(null); setAction("cancel") }}>
+							Annuler l'événement
+						</button>
+					</div>
+				)}
+				{!canModify && <span/>}
 				<button type="button" onClick={onClose} className={secondaryButton}>
 					Fermer
 				</button>
 			</div>
+			<ConfirmDialog
+				open={action === "cancel"}
+				title="Annuler cet événement ?"
+				message={series.kind === MeetingKind.PersonalBlock
+					? `${scope === "occurrence" ? "Ce bloc sera retiré" : scope === "following" ? "Ces événements seront retirés" : "La série sera retirée"} de ton calendrier.`
+					: "Les participants recevront une notification."}
+				confirmLabel="Annuler l'événement"
+				busyLabel="Annulation…"
+				destructive
+				onConfirm={handleCancel}
+				onClose={() => setAction(null)}
+			>
+				{cancelError && (
+					<div className="mt-4">
+						<ErrorBanner message={cancelError} />
+					</div>
+				)}
+				<SeriesScopeFields value={scope} onChange={(value) => setScope(value)} />
+			</ConfirmDialog>
+			<ConfirmDialog
+				open={action === "edit"}
+				title="Modifier cet événement ou cette série ?"
+				message="Choisis à quelles occurrences tes changements s'appliquent."
+				confirmLabel="Continuer"
+				busyLabel="Chargement…"
+				onConfirm={async () => setAction("form")}
+				onClose={() => setAction(null)}
+			>
+				<SeriesScopeFields value={scope} onChange={(value) => setScope(value)} />
+			</ConfirmDialog>
+			<MeetingDialog 
+				open={action === "form"} 
+				initialDate={date}
+				seriesEdit={{ detail: data, occurrence, scope}}
+				onClose={() => setAction(null)}
+				onSeriesSaved={() => onSeriesChanged(seriesId)}
+				onSaved={() => {}}
+			/>
 		</div>
 	)
 }

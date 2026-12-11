@@ -211,6 +211,11 @@ export function CalendarPage() {
 		setData(([c, p]) => [{ ...c, meetings: c.meetings.map((m) => m.seriesId === seriesId ? { ...m, myResponse: response } : m) }, p])
 	}
 
+	function handleSeriesChanged() {
+		closeMeeting()
+		retry()
+	}
+
 	function handleCancelled(id: number) {
 		closeMeeting()
 		setData(([c, p]) => [{ ...c, meetings: c.meetings.filter((m) => m.id !== id) }, p])
@@ -370,7 +375,7 @@ export function CalendarPage() {
 					))}
 				</ul>
 			</div>
-			<MeetingDialog open={newEventOpen} initialDate={date} onClose={closeNew} onSaved={handleCreated} onSeriesCreated={handleSeriesCreated} />
+			<MeetingDialog open={newEventOpen} initialDate={date} onClose={closeNew} onSaved={handleCreated} onSeriesSaved={handleSeriesCreated} />
 			<MeetingDetailDialog
 				meetingId={openedMeetingId}
 				occurrence={openedOccurrence}
@@ -379,6 +384,7 @@ export function CalendarPage() {
 				onSeriesColorChanged={handleSeriesColorChanged}
 				onSeriesResponded={handleSeriesResponded}
 				onResponded={handleResponded}
+				onSeriesChanged={handleSeriesChanged}
 				onCancelled={handleCancelled}
 				onUpdated={handleUpdated}
 			/>

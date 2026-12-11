@@ -128,10 +128,11 @@ public class MeetingSeriesController : ControllerBase
 
 		var participant = series.Participants.Where(p => p.EmployeeId == _scope.CallerEmployeeId).FirstOrDefault();
 		var canEdit = await CanEditAsync(series);
-	
+
 		if (!canEdit && participant is null)
 			return NotFound();
 
+		DateOnly? lastDate = series.Count is null ? null : DateOnly.FromDateTime(RecurrenceExpander.LocalStarts(series).Last());
 		var zone = (await _checks.LoadPersonAsync(_scope.CallerEmployeeId)).Zone;
 
 		return Ok(new MeetingSeriesDetailResponse
@@ -165,6 +166,7 @@ public class MeetingSeriesController : ControllerBase
 						.ToList(),
 			MyColor = participant is null ? null : participant.Color ?? MeetingColors.Default,
 			MyResponse = participant is null ? null : participant.Response,
+			LastDate = lastDate,
 			CanEdit = canEdit
 		});
 	}

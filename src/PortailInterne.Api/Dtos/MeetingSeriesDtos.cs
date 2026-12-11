@@ -77,6 +77,12 @@ public class MeetingSeriesDetailResponse
 	public string? MyColor { get; set; } = string.Empty;
 	public ParticipantResponse? MyResponse { get; set; }
 	public bool CanEdit { get; set; }
+
+	/// <summary>
+	/// La date locale de la dernière occurrence d'une série « N fois »
+	/// null pour une série sans fin ou qui finit à une date.
+	/// </summary>
+	public DateOnly? LastDate { get; set; }
 }
 
 public class SeriesOccurrenceResponse

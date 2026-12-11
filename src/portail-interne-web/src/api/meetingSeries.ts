@@ -1,5 +1,5 @@
 import { apiFetch, readApiError } from "./client"
-import type { CreateMeetingRequest, MeetingColor, MeetingConflict, MeetingKindId, MeetingOutsideHours, MeetingPerson, ParticipantResponseId } from "./meetings"
+import type { CreateMeetingRequest, MeetingColor, MeetingConflict, MeetingConflictResponse, MeetingFormRequest, MeetingKindId, MeetingOutsideHours, MeetingPerson, ParticipantResponseId } from "./meetings"
 
 export const RecurrenceFrequency = {
 	Daily: 0,
@@ -50,6 +50,7 @@ export type MeetingSeriesDetailResponse = {
 	participants: MeetingPerson[]
 	myColor: MeetingColor | null
 	myResponse: ParticipantResponseId | null
+	lastDate: string | null
 	canEdit: boolean
 }
 
@@ -66,6 +67,16 @@ export type SeriesConflictResponse = {
 	occurrences: SeriesOccurrenceIssue[]
 }
 
+export type UpdateOccurrenceRequest = {
+	title: string
+	description: string | null
+	startAt: string
+	endAt: string
+	confirmConflicts: boolean
+}
+
+export type UpdateMeetingSeriesRequest = RecurrenceRule & MeetingFormRequest
+
 export type RecurrenceRule = {
 	frequency: RecurrenceFrequencyId
 	interval: number
@@ -74,9 +85,20 @@ export type RecurrenceRule = {
 	count: number | null
 }
 
+export type SeriesScope = "occurrence" | "following" | "all"
+
 export type CreateMeetingSeriesResult =
 	| { status: "created"; meeting: MeetingSeriesResponse }
 	| { status: "conflict"; conflict: SeriesConflictResponse }
+	| { status: "saved" }
+
+export type UpdateOccurrenceResult =
+	| { status: "conflict"; conflict: MeetingConflictResponse }
+	| { status: "saved" }
+
+export type UpdateSeriesResult =
+	| { status: "conflict"; conflict: SeriesConflictResponse }
+	| { status: "saved" }
 
 export async function createMeetingSeries(request: CreateMeetingSeriesRequest): Promise<CreateMeetingSeriesResult> {
 	const res = await apiFetch("/api/meeting-series", {
@@ -119,5 +141,75 @@ export async function changeSeriesColor(id: number, color: MeetingColor): Promis
 	})
 	if (!res.ok) {
 		throw new Error(await readApiError(res, "Impossible de changer la couleur"))
+	}
+}
+
+export async function updateOccurrence(id: number, originalStart: string, request: UpdateOccurrenceRequest): Promise<UpdateOccurrenceResult> {
+	const query = new URLSearchParams()
+
+	query.set("originalStart", originalStart)
+	
+	const res = await apiFetch(`/api/meeting-series/${id}/occurrence?${query}`, {
+		method: "PUT",
+		body: JSON.stringify(request)
+	})
+	
+	if (res.status === 409) {
+		return { status: "conflict", conflict: (await res.json()) as MeetingConflictResponse }
+	}
+	else if (!res.ok) {
+		throw new Error(await readApiError(res, "Impossible de modifier l'événement"))
+	}
+
+	return { status: "saved" }
+}
+
+export async function deleteOccurrence(id: number, originalStart: string): Promise<void> {
+	const query = new URLSearchParams()
+
+	query.set("originalStart", originalStart)
+
+	const res = await apiFetch(`/api/meeting-series/${id}/occurrence?${query}`, {
+		method: "DELETE",
+	})
+	
+	if (!res.ok) {
+		throw new Error(await readApiError(res, "Impossible de supprimer l'événement"))
+	}
+}
+
+export async function updateSeries(id: number, request: UpdateMeetingSeriesRequest, from: string | null): Promise<UpdateSeriesResult> {
+	const query = new URLSearchParams()
+
+	if (from !== null)
+		query.set("from", from)
+	
+	const res = await apiFetch(`/api/meeting-series/${id}${from !== null ? `?${query}` : ""}`, {
+		method: "PUT",
+		body: JSON.stringify(request)
+	})
+	
+	if (res.status === 409) {
+		return { status: "conflict", conflict: (await res.json()) as SeriesConflictResponse }
+	}
+	else if (!res.ok) {
+		throw new Error(await readApiError(res, "Impossible de changer la série"))
+	}
+
+	return { status: "saved" }
+}
+
+export async function deleteSeries(id: number, from: string | null): Promise<void> {
+	const query = new URLSearchParams()
+
+	if (from !== null)
+		query.set("from", from)
+
+	const res = await apiFetch(`/api/meeting-series/${id}${from !== null ? `?${query}` : ""}`, {
+		method: "DELETE",
+	})
+	
+	if (!res.ok) {
+		throw new Error(await readApiError(res, "Impossible de supprimer la série"))
 	}
 }

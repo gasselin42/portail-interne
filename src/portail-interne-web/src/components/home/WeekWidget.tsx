@@ -26,7 +26,7 @@ export function WeekWidget() {
 
 	function handleOpenMeeting(meeting: MeetingResponse) {
 		const date = utcToZoned(meeting.startAt).date
-		navigate(`/calendar?vue=jour&date=${date}${meeting.seriesId !== null && meeting.originalStartLocal !== null ? `&serie=${meeting.seriesId}&occurrence=${meeting.originalStartLocal}` : `&evenement=${meeting.id}`}`)
+		navigate(`/calendar?vue=semaine&date=${date}${meeting.seriesId !== null && meeting.originalStartLocal !== null ? `&serie=${meeting.seriesId}&occurrence=${meeting.originalStartLocal}` : `&evenement=${meeting.id}`}`)
 	}
 
 	return (
