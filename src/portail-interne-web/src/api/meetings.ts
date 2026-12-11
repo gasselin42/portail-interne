@@ -1,4 +1,5 @@
 import { apiFetch, readApiError } from "./client"
+import type { RecurrenceFrequencyId } from "./meetingSeries"
 
 export const MeetingKind = {
 	Meeting: 0,
@@ -95,6 +96,37 @@ export type MeetingPerson = {
 	response: ParticipantResponseId
 }
 
+export type FindSlotsRequest = {
+	participantIds: number[]
+	durationMinutes: number
+	kind: MeetingKindId | null
+	recurrence: RecurrenceRequest | null
+}
+
+export type FindSlotsResponse = {
+	slots: SlotProposal[]
+	message: string | null
+	blocker: BlockerResponse | null
+}
+
+export type RecurrenceRequest = {
+	frequency: RecurrenceFrequencyId | null
+	interval: number
+	daysOfWeek: number | null
+}
+
+export type BlockerResponse = {
+	employeeId: number
+	firstName: string
+	lastName: string
+	daysWithout: number
+}
+
+export type SlotProposal = {
+	startAt: string
+	endAt: string
+}
+
 export type CreateMeetingResult =
 	| { status: "created"; meeting: MeetingResponse }
 	| { status: "conflict"; conflict: MeetingConflictResponse }
@@ -168,6 +200,19 @@ export async function respondToMeeting(id: number, response: ParticipantResponse
 	if (!res.ok) {
 		throw new Error(await readApiError(res, "Impossible d'enregistrer ta réponse"))
 	}
+}
+
+export async function findSlots(request: FindSlotsRequest): Promise<FindSlotsResponse> {
+	const res = await apiFetch("/api/meetings/find-slots", {
+		method: "POST",
+		body: JSON.stringify(request)
+	})
+
+	if (!res.ok) {
+		throw new Error(await readApiError(res, "Impossible de trouver un créneau"))
+	}
+
+	return (await res.json()) as FindSlotsResponse
 }
 
 export function meetingKey(meeting: MeetingResponse): string {

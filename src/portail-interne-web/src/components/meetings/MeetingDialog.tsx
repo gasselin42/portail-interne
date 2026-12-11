@@ -24,11 +24,12 @@ import {
 	type MeetingConflictResponse,
 	type MeetingDetailResponse,
 	updateMeeting,
-	type MeetingFormRequest
+	type MeetingFormRequest,
 } from "../../api/meetings"
 import { RecurrenceFields } from "./RecurrenceFields"
 import { createMeetingSeries, updateOccurrence, updateSeries, type MeetingSeriesDetailResponse, type RecurrenceRule, type SeriesConflictResponse, type SeriesScope } from "../../api/meetingSeries"
 import { SeriesConflictPanel } from "./SeriesConflictPanel"
+import { SlotSuggestions } from "./SlotSuggestions"
 
 type Props = FormProps & {
 	open: boolean
@@ -327,6 +328,18 @@ function MeetingForm({ initialDate, onClose, onSaved, onSeriesSaved, seriesEdit,
 						</select>
 					</div>
 				</div>
+				{!editing && <SlotSuggestions
+					request={{ participantIds: form.participantIds, durationMinutes: end - start, kind: kind, recurrence: recurrenceRule === null ? null : { frequency: recurrenceRule.frequency, interval: recurrenceRule.interval, daysOfWeek: recurrenceRule.daysOfWeek } }}
+					onPick={(startAt: string, endAt: string) => {
+						const times = meetingTimes({startAt, endAt})
+						setDate(times.date)
+						setStart(times.start)
+						setEnd(times.end)
+						if (recurrenceRule !== null && recurrenceRule.until !== null && recurrenceRule.until < times.date)
+							setRecurrenceRule({ ...recurrenceRule, until: times.date })
+					}}
+				/>
+				}
 				{meeting === undefined && !isOccurrence && <RecurrenceFields rule={recurrenceRule} date={date} start={start} locked={seriesEdit !== undefined} onChange={setRecurrenceRule} />}
 				{!isOccurrence &&
 					<div className={`mt-5 grid gap-5 items-start ${!editing ? "sm:grid-cols-2" : ""}`}>

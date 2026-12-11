@@ -44,7 +44,7 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 - [x] 11. Icône de récurrence sur les occurrences (grille horaire et vue mois)
 - [x] 12. Boîte de dialogue au moment de modifier ou d’annuler : **Cette occurrence / Les suivantes / Toutes**
 - [x] 13. Détail d’une occurrence : règle de la série affichée, lien vers la série
-- [ ] 14. Bouton **Trouver un créneau** dans l’écran de création : 3 propositions dans le fuseau de l’organisateur ; un clic remplit date et heures
+- [x] 14. Bouton **Trouver un créneau** dans l’écran de création : 3 propositions dans le fuseau de l’organisateur ; un clic remplit date et heures
 
 ## Fin de phase — Lieu du meeting
 
