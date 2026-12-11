@@ -279,6 +279,7 @@ public class AppDbContext : DbContext
 		{
 			entity.Property(m => m.Title).HasMaxLength(200);
 			entity.Property(m => m.Description).HasMaxLength(2000);
+			entity.Property(m => m.Location).HasMaxLength(500);
 			entity.HasIndex(m => new { m.StartAt, m.EndAt });
 
 			entity.HasOne(m => m.Organizer)
@@ -311,6 +312,7 @@ public class AppDbContext : DbContext
 		{
 			entity.Property(s => s.Title).HasMaxLength(200);
 			entity.Property(s => s.Description).HasMaxLength(2000);
+			entity.Property(s => s.Location).HasMaxLength(500);
 			entity.Property(s => s.TimeZoneId).HasMaxLength(100);
 
 			entity.HasOne(s => s.Organizer)
@@ -345,6 +347,7 @@ public class AppDbContext : DbContext
 		{
 			entity.Property(e => e.Title).HasMaxLength(200);
 			entity.Property(e => e.Description).HasMaxLength(2000);
+			entity.Property(e => e.Location).HasMaxLength(500);
 			entity.HasIndex(e => new { e.SeriesId, e.OriginalStartLocal }).IsUnique();
 
 			entity.HasOne(e => e.Series)

@@ -38,6 +38,7 @@ export type MeetingResponse = {
 	startAt: string
 	endAt: string
 	originalStartLocal: string | null
+	location: string | null
 	organizerId: number
 	isTeamMeeting: boolean
 	isFlexible: boolean
@@ -57,6 +58,7 @@ export type MeetingFormRequest = {
 	description: string | null
 	startAt: string
 	endAt: string
+	location: string | null
 	isFlexible: boolean
 	participantIds: number[]
 	confirmConflicts: boolean

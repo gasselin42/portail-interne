@@ -21,8 +21,9 @@ public class SeriesNotifier
 	{
 		var timeChanged = oldOccurrence.StartAt != newOccurrence.StartAt || oldOccurrence.EndAt != newOccurrence.EndAt;
 		var titleChanged = oldOccurrence.Title != newOccurrence.Title;
+		var locationChanged = oldOccurrence.Location != newOccurrence.Location;
 
-		if (timeChanged || titleChanged)
+		if (timeChanged || titleChanged || locationChanged)
 		{
 			var recipients = participants;
 			if (actor.Id != organizer.Id)
@@ -30,14 +31,17 @@ public class SeriesNotifier
 
 			foreach (var p in recipients)
 			{
-				string text;
+				// La 1re mention dit de quelle occurrence il s'agit (sa date d'origine)
+				var subject = (p.Id == organizer.Id ? "une occurrence de ta série " : "")
+					+ $"« {oldOccurrence.Title} » du {MeetingTexts.FormatWhen(oldOccurrence.StartAt, p.Zone)}";
 
-				if (titleChanged && timeChanged)
-					text = $"{actor.FullName} a renommé" + (p.Id == organizer.Id ? " une occurrence de ta série" : "") + $" « {oldOccurrence.Title} » en « {newOccurrence.Title} » et déplacé du {MeetingTexts.FormatWhen(oldOccurrence.StartAt, p.Zone)} au {MeetingTexts.FormatWhen(newOccurrence.StartAt, p.Zone)}.";
-				else if (titleChanged)
-					text = $"{actor.FullName} a renommé" + (p.Id == organizer.Id ? " une occurrence de ta série" : "") + $" « {oldOccurrence.Title} » du {MeetingTexts.FormatWhen(newOccurrence.StartAt, p.Zone)} en « {newOccurrence.Title} ».";
-				else
-					text = $"{actor.FullName} a déplacé" + (p.Id == organizer.Id ? " une occurrence de ta série" : "") + $" « {newOccurrence.Title} » du {MeetingTexts.FormatWhen(oldOccurrence.StartAt, p.Zone)} au {MeetingTexts.FormatWhen(newOccurrence.StartAt, p.Zone)}.";
+				string text = MeetingTexts.DescribeChanges(
+					actor.FullName,
+					subject,
+					titleChanged ? newOccurrence.Title : null,
+					timeChanged ? $"désormais {MeetingTexts.FormatWhen(newOccurrence.StartAt, p.Zone)}" : null,
+					locationChanged,
+					newOccurrence.Location);
 
 				if (timeChanged && conflicts.Any(c => c.EmployeeId == p.Id))
 					text += " Ça chevauche un autre de tes événements." + (series.IsTeamMeeting ? " Meeting d'équipe : il a priorité." : "");
@@ -80,6 +84,7 @@ public class SeriesNotifier
 	public void SeriesUpdated(MeetingSeries before, MeetingSeries after, PersonInfo actor, PersonInfo organizer, List<PersonInfo> keeps, List<PersonInfo> added, List<PersonInfo> removed, List<SeriesOccurrenceIssue> issues, bool scheduleChanged)
 	{
 		var titleChanged = before.Title != after.Title;
+		var locationChanged = before.Location != after.Location;
 		var fr = new CultureInfo("fr-CA");
 
 		// 1. Retirés : l'ancien titre et l'ancienne heure, ceux qu'ils connaissaient
@@ -95,8 +100,8 @@ public class SeriesNotifier
 		foreach (var p in added)
 			Invite(after, actor, p, issues);
 
-		// 3. Conservés : seulement si l'heure ou le titre change
-		if (scheduleChanged || titleChanged)
+		// 3. Conservés : seulement si l'heure, le titre ou le lieu change
+		if (scheduleChanged || titleChanged || locationChanged)
 		{
 			foreach (var p in keeps)
 			{
@@ -104,14 +109,14 @@ public class SeriesNotifier
 				var local = TimeZoneInfo.ConvertTimeFromUtc(firstUtc, p.Zone);
 
 				var when = $"{SeriesTexts.Describe(after, p.Zone)}, à partir du {local.ToString("dddd d MMMM", fr)}";
-				string text;
-
-				if (titleChanged && scheduleChanged)
-					text = $"{actor.FullName} a renommé « {before.Title} » en « {after.Title} » : désormais {when}.";
-				else if (titleChanged)
-					text = $"{actor.FullName} a renommé « {before.Title} » en « {after.Title} ».";
-				else
-					text = $"{actor.FullName} a modifié « {after.Title} » : désormais {when}.";
+				
+				string text = MeetingTexts.DescribeChanges(
+					actor.FullName,
+					$"« {before.Title} »",
+					titleChanged ? after.Title : null,
+					scheduleChanged ? $"désormais {when}" : null,
+					locationChanged,
+					after.Location);
 
 				var nbIssues = issues.Where(i => i.Conflicts.Any(c => c.EmployeeId == p.Id) || i.OutsideHours.Any(o => o.EmployeeId == p.Id) || i.OnLeave.Contains(p.FullName)).Count();
 

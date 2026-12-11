@@ -16,6 +16,7 @@ public class MeetingSeries
 	public string TimeZoneId { get; set; } = string.Empty;
 	public DateTime FirstStartLocal { get; set; }
 	public int DurationMinutes { get; set; }
+	public string? Location { get; set; }
 	public RecurrenceFrequency Frequency { get; set; }
 	public int Interval { get; set; }
 	public WeekDays? DaysOfWeek { get; set; }

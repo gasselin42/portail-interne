@@ -31,6 +31,7 @@ export type MeetingSeriesResponse = {
 	kind: MeetingKindId
 	title: string
 	description: string | null
+	location: string | null
 	isTeamMeeting: boolean
 	isFlexible: boolean
 	frequency: RecurrenceFrequencyId
@@ -72,6 +73,7 @@ export type UpdateOccurrenceRequest = {
 	description: string | null
 	startAt: string
 	endAt: string
+	location: string | null
 	confirmConflicts: boolean
 }
 

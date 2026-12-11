@@ -121,7 +121,7 @@ public class SeriesNotificationsTests
 		{
 			var notification = Assert.Single(db.Notifications);
 			Assert.Equal((team.Jane.Id, NotificationType.MeetingUpdated), (notification.RecipientId, notification.Type));
-			Assert.Equal("Sam Test a déplacé « Revue » du lundi 26 octobre à 10 h au mardi 27 octobre à 10 h.", notification.Message);
+			Assert.Equal("Sam Test a modifié l'horaire de « Revue » du lundi 26 octobre à 10 h : désormais mardi 27 octobre à 10 h.", notification.Message);
 			Assert.Equal("/calendar?vue=jour&date=2026-10-27", notification.Link);
 		});
 	}
@@ -225,7 +225,7 @@ public class SeriesNotificationsTests
 		Assert.Equal(HttpStatusCode.OK, res.StatusCode);
 		api.WithDb(db =>
 		{
-			Assert.Equal("Sam Test a modifié « Revue » : désormais chaque semaine le lundi à 14 h, à partir du lundi 19 octobre.",
+			Assert.Equal("Sam Test a modifié l'horaire de « Revue » : désormais chaque semaine le lundi à 14 h, à partir du lundi 19 octobre.",
 				db.Notifications.Single(n => n.RecipientId == team.Jane.Id).Message);
 			Assert.Equal("Sam Test t'invite à « Revue », chaque semaine le lundi à 14 h, à partir du lundi 19 octobre.",
 				db.Notifications.Single(n => n.RecipientId == team.Mark.Id).Message);
@@ -274,7 +274,7 @@ public class SeriesNotificationsTests
 
 		await sam.PutAsJsonAsync($"/api/meeting-series/{id}?from=2026-11-09T10:00:00", Body([team.Jane.Id], start: "2026-11-09T19:00:00Z", end: "2026-11-09T20:00:00Z", count: 5));
 
-		api.WithDb(db => Assert.Equal("Sam Test a modifié « Revue » : désormais chaque semaine le lundi à 14 h, à partir du lundi 9 novembre.",
+		api.WithDb(db => Assert.Equal("Sam Test a modifié l'horaire de « Revue » : désormais chaque semaine le lundi à 14 h, à partir du lundi 9 novembre.",
 			Assert.Single(db.Notifications).Message));
 	}
 

@@ -27,6 +27,7 @@ import {
 } from "../../api/meetings"
 import { changeSeriesColor, deleteOccurrence, deleteSeries, getMeetingSeries, respondToSeries, type SeriesScope } from "../../api/meetingSeries"
 import { SeriesScopeFields } from "./SeriesScopeFields"
+import { MeetingLocation } from "./MeetingLocation"
 
 type Props = {
 	meetingId: number | null
@@ -174,6 +175,8 @@ export function MeetingDetail({ id, onClose, onColorChanged, onResponded, onCanc
 					{formatLongDate(date)}, {formatMinutes(start)} – {formatMinutes(end)}
 				</p>
 			</div>
+
+			{meeting.location && <MeetingLocation location={meeting.location} />}
 
 			{canRespond && (
 				<div>
@@ -386,6 +389,8 @@ export function OccurrenceDetail({ occurrence, seriesId, onClose, onSeriesColorC
 					</p>
 				</span>
 			</div>
+
+			{occurrence.location && <MeetingLocation location={occurrence.location} />}
 
 			{canRespond && (
 				<div>

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using PortailInterne.Api.Data;
 using PortailInterne.Api.Dtos;
@@ -96,6 +97,26 @@ public class MeetingChecks
 			return "Cet horaire est déjà passé.";
 
 		return null;
+	}
+
+	/// <summary>
+	/// Nettoyer le lieu, et refuser un lien qui n'est pas http(s).
+	/// </summary>
+	public static (string? Value, string? Error) ValidateLocation(string? location)
+	{
+		if (String.IsNullOrWhiteSpace(location))
+			return (null, null);
+		
+		var value = location.Trim();
+		var hasScheme = Regex.IsMatch(value, @"^[A-Za-z][A-Za-z0-9+.\-]*:\S");
+
+		if (hasScheme && !value.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !value.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+			return (null, "Seuls les liens http:// ou https:// sont acceptés.");
+
+		if (hasScheme && !Uri.TryCreate(value, UriKind.Absolute, out _))
+			return (null, "Seuls les liens http:// ou https:// sont acceptés.");
+		
+		return (value, null);
 	}
 
 	/// <summary>

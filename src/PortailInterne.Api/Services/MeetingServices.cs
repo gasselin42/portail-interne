@@ -35,6 +35,31 @@ public static class MeetingTexts
 		if (coversEnd) return $"la fin de « {title} »";
 		return $"une partie de « {title} »";
 	}
+
+	public static string DescribeChanges(string actor, string subject, string? newTitle, string? newTime, bool locationChanged, string? newLocation)
+	{
+		var parts = new List<string>();
+
+		if (newTitle is not null)
+			parts.Add($"a renommé {subject} en « {newTitle} »");
+
+		if (newTime is not null)
+			parts.Add(parts.Count == 0 ? $"a modifié l'horaire de {subject} : {newTime}" : $"modifié son horaire : {newTime}");
+
+		if (locationChanged)
+		{
+			var first = parts.Count == 0;
+			parts.Add(newLocation is null
+				? (first ? $"a retiré le lieu de {subject}" : "retiré son lieu")
+				: (first ? $"a changé le lieu de {subject} : {newLocation}" : $"changé son lieu : {newLocation}"));
+		}
+
+		var joined = parts.Count == 1
+			? parts[0]
+			: string.Join(", ", parts.Take(parts.Count - 1)) + " et " + parts[^1];
+
+		return $"{actor} {joined}.";
+	}
 }
 
 public static class SeriesTexts
@@ -144,6 +169,7 @@ public static class MeetingMapping
 			Description = meeting.Description,
 			StartAt = meeting.StartAt,
 			EndAt = meeting.EndAt,
+			Location = meeting.Location,
 			OrganizerId = meeting.OrganizerId,
 			IsTeamMeeting = meeting.IsTeamMeeting,
 			IsFlexible = meeting.IsFlexible,
@@ -161,6 +187,7 @@ public static class MeetingMapping
 			Kind = o.Series.Kind,
 			Title = o.Occurrence.Title,
 			Description = o.Occurrence.Description,
+			Location = o.Occurrence.Location,
 			StartAt = o.Occurrence.StartAt,
 			EndAt = o.Occurrence.EndAt,
 			OriginalStartLocal = o.Occurrence.OriginalStartLocal,

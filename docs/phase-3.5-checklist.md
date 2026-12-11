@@ -48,13 +48,13 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 
 ## Fin de phase — Lieu du meeting
 
-- [ ] 15. Champ **`Location`** (texte libre, optionnel, longueur max) sur le meeting simple, la série et l’exception d’occurrence (+ migration)
-  - [ ] Une exception peut changer le lieu d’une seule occurrence, comme le titre ou l’heure
-  - [ ] Validation côté API : si le texte ressemble à un lien, seuls `http://` et `https://` sont acceptés (jamais `javascript:`)
-- [ ] 16. Écran de création / édition : input **Lieu** avec placeholder « Salle, adresse ou lien de visio (Teams, Zoom…) »
-- [ ] 17. Détail du meeting (et de l’occurrence) : affichage du lieu
-  - [ ] Lien `http(s)` → lien cliquable « Rejoindre » (nouvel onglet, `rel="noopener noreferrer"`)
-  - [ ] Autre texte → texte simple + petite icône 📍 vers Google Maps (recherche du texte), sans transformer le texte lui-même en lien
+- [x] 15. Champ **`Location`** (texte libre, optionnel, longueur max) sur le meeting simple, la série et l’exception d’occurrence (+ migration)
+  - [x] Une exception peut changer le lieu d’une seule occurrence, comme le titre ou l’heure
+  - [x] Validation côté API : si le texte ressemble à un lien, seuls `http://` et `https://` sont acceptés (jamais `javascript:`)
+- [x] 16. Écran de création / édition : input **Lieu** avec placeholder « Salle, adresse ou lien de visio (Teams, Zoom…) »
+- [x] 17. Détail du meeting (et de l’occurrence) : affichage du lieu
+  - [x] Lien `http(s)` → lien cliquable « Rejoindre » (nouvel onglet, `rel="noopener noreferrer"`)
+  - [x] Autre texte → texte simple + petite icône 📍 vers Google Maps (recherche du texte), sans transformer le texte lui-même en lien
 
 ## Validation manuelle
 
@@ -75,7 +75,7 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 ## Bonus
 
 - [ ] Mensuelle « le 2e mardi du mois »
-- [ ] Tests API : expansion (changement d’heure, fin par nombre, exceptions), découpe d’une série
+- [x] Tests API : expansion (changement d’heure, fin par nombre, exceptions), découpe d’une série
 
 ## Notes / blocages
 
@@ -95,5 +95,8 @@ _(À remplir au fil de l’eau)_
   - « Annuler toute la série » : le passé reste ; on coupe à la prochaine occurrence à venir. Pas encore commencée : supprimée
   - « Modifier toute la série » : titre ou description seulement → sur place, passé compris (corriger une faute) ; heure, règle ou **participants** → coupée à la prochaine occurrence à venir (le passé garde son heure et ses participants). Pas encore commencée : modifiée sur place
 - Ajout (2026-12-02) : champ **Lieu** en fin de phase (étapes 15 à 17). « Lieu » (texte ou lien) reste distinct de la **salle réservée** de la phase 4 : un meeting hybride a les deux, le détail affiche les deux. Le lien Maps devient surtout utile en phase 4, quand les lieux internes passeront par le choix de salle et que le texte libre servira aux adresses externes
-- À trancher à l’étape 15 : changer le lieu de « toute la série » déjà commencée → sur place comme le titre (corriger une adresse), ou coupée comme l’heure (le passé garde l’ancien lieu) ? Recommandation : **coupée**, un déménagement est un vrai changement
+- Décisions Lieu (2026-12-10) :
+  - Changer le lieu de « toute la série » déjà commencée → **coupée** à la prochaine occurrence, comme l’heure (le passé garde l’ancien lieu) ; pas encore commencée : sur place
+  - Validation : tout texte qui commence par un schéma (« mot: » collé, ex. `javascript:`, `data:`, `file:`) est refusé, sauf `http://` et `https://` (lien absolu valide) ; « Salle : B204 » passe
+  - Longueur maximale : **500** caractères (liens Teams avec paramètres)
 - Décision (2026-12-10) : « Cette occurrence » ne change que le **titre, la description et l’heure** (et le lieu à l’étape 15) ; les **participants** restent ceux de la série. Participants propres à une occurrence : idée pour plus tard (table par exception, conflits, libre / occupé, notifications, réponses)

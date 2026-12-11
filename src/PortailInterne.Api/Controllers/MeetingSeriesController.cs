@@ -44,6 +44,10 @@ public class MeetingSeriesController : ControllerBase
 		var title = request.Title.Trim();
 		var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
 
+		var (location, locationError) = MeetingChecks.ValidateLocation(request.Location);
+		if (locationError is not null)
+			return BadRequest(new { message = locationError });
+
 		var (participants, participantsError) = await _checks.LoadParticipantsAsync(request.Kind!.Value, request, _scope.CallerEmployeeId);
 		if (participantsError is not null)
 			return BadRequest(new { message = participantsError });
@@ -73,6 +77,7 @@ public class MeetingSeriesController : ControllerBase
 			TimeZoneId = organizer.TimeZoneId,
 			FirstStartLocal = TimeZoneInfo.ConvertTimeFromUtc(start, organizer.Zone),
 			DurationMinutes = (int)(end - start).TotalMinutes,
+			Location = location,
 			Frequency = request.Frequency!.Value,
 			Interval = request.Interval,
 			DaysOfWeek = request.DaysOfWeek,
@@ -104,6 +109,7 @@ public class MeetingSeriesController : ControllerBase
 			Id = series.Id,
 			Kind = series.Kind,
 			Title = title,
+			Location = location,
 			Frequency = series.Frequency,
 			Interval = series.Interval,
 			DaysOfWeek = series.DaysOfWeek,
@@ -144,6 +150,7 @@ public class MeetingSeriesController : ControllerBase
 				Kind = series.Kind,
 				Title = series.Title,
 				Description = series.Description,
+				Location = series.Location,
 				IsTeamMeeting = series.IsTeamMeeting,
 				IsFlexible = series.IsFlexible,
 				Frequency = series.Frequency,
@@ -206,6 +213,10 @@ public class MeetingSeriesController : ControllerBase
 		
 		var title = request.Title.Trim();
 		var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+		
+		var (location, locationError) = MeetingChecks.ValidateLocation(request.Location);
+		if (locationError is not null)
+			return BadRequest(new { message = locationError });
 
 		var start = request.StartAt!.Value;
 		var end = request.EndAt!.Value;
@@ -250,11 +261,13 @@ public class MeetingSeriesController : ControllerBase
 
 		var titleChanged = title != series.Title;
 		var descriptionChanged = description != series.Description;
+		var locationChanged = location != series.Location;
 
 		exception.Title = titleChanged ? title : null;
-		exception.Description = descriptionChanged ? description : null;
+		exception.Description = descriptionChanged ? (description ?? "") : null;
+		exception.Location = locationChanged ? (location ?? "") : null;
 
-		if (!moved && !titleChanged && !descriptionChanged)
+		if (!moved && !titleChanged && !descriptionChanged && !locationChanged)
 			series.Exceptions.Remove(exception);
 
 		var updated = RecurrenceExpander.Find(series, originalStart)!;
@@ -270,6 +283,7 @@ public class MeetingSeriesController : ControllerBase
 			OriginalStartLocal = updated.OriginalStartLocal,
 			StartAt = updated.StartAt,
 			EndAt = updated.EndAt,
+			Location = updated.Location,
 			Title = updated.Title,
 			Description = updated.Description,
 			IsException = updated.IsException
@@ -316,6 +330,7 @@ public class MeetingSeriesController : ControllerBase
 		exception.EndAt = null;
 		exception.Title = null;
 		exception.Description = null;
+		exception.Location = null;
 
 		var organizer = await _checks.LoadPersonAsync(series.OrganizerId);
 		var actor = series.OrganizerId == _scope.CallerEmployeeId ? organizer : await _checks.LoadPersonAsync(_scope.CallerEmployeeId);
@@ -361,6 +376,10 @@ public class MeetingSeriesController : ControllerBase
 				from = null;
 		}
 
+		var (location, locationError) = MeetingChecks.ValidateLocation(request.Location);
+		if (locationError is not null)
+			return BadRequest(new { message = locationError });
+
 		var now = _time.GetUtcNow().UtcDateTime;
 		var zone = TimeZoneInfo.FindSystemTimeZoneById(series.TimeZoneId);
 		var started =  RecurrenceExpander.ToUtc(series.FirstStartLocal, zone) <= now;
@@ -393,6 +412,7 @@ public class MeetingSeriesController : ControllerBase
 			Kind = series.Kind,
 			Title = title,
 			Description = description,
+			Location = location,
 			OrganizerId = series.OrganizerId,
 			IsTeamMeeting = series.IsTeamMeeting,
 			IsFlexible = request.IsFlexible,
@@ -416,6 +436,7 @@ public class MeetingSeriesController : ControllerBase
 
 		// Toute la série
 		var textsOnly = SameSchedule(series, draft)
+			&& series.Location == draft.Location
 			&& series.FirstStartLocal == draft.FirstStartLocal
 			&& series.Until == draft.Until
 			&& series.Count == draft.Count
@@ -621,6 +642,7 @@ public class MeetingSeriesController : ControllerBase
 			Id = newSeries.Id,
 			Kind = newSeries.Kind,
 			Title = newSeries.Title,
+			Location = newSeries.Location,
 			Frequency = newSeries.Frequency,
 			Interval = newSeries.Interval,
 			DaysOfWeek = newSeries.DaysOfWeek,
@@ -652,13 +674,17 @@ public class MeetingSeriesController : ControllerBase
 			if (exception.Title == draft.Title)
 				exception.Title = null;
 
-			if (exception.Description == draft.Description)
+			if (exception.Description == draft.Description || (exception.Description == "" && draft.Description is null))
 				exception.Description = null;
+
+			if (exception.Location == draft.Location || (exception.Location == "" && draft.Location is null))
+				exception.Location = null;
 		}
 
 		var seriesBefore = new MeetingSeries
 		{
 			Title = series.Title,
+			Location = series.Location,
 			TimeZoneId = series.TimeZoneId,
 			FirstStartLocal = series.FirstStartLocal,
 			DurationMinutes = series.DurationMinutes,
@@ -671,6 +697,7 @@ public class MeetingSeriesController : ControllerBase
 
 		series.Title = draft.Title;
 		series.Description = draft.Description;
+		series.Location = draft.Location;
 		series.IsFlexible = draft.IsFlexible;
 		series.FirstStartLocal = draft.FirstStartLocal;
 		series.DurationMinutes = draft.DurationMinutes;
@@ -728,6 +755,7 @@ public class MeetingSeriesController : ControllerBase
 			Id = series.Id,
 			Kind = series.Kind,
 			Title = series.Title,
+			Location = series.Location,
 			Frequency = series.Frequency,
 			Interval = series.Interval,
 			DaysOfWeek = series.DaysOfWeek,
@@ -779,8 +807,10 @@ public class MeetingSeriesController : ControllerBase
 
 			if (exception.Title == newSeries.Title)
 				exception.Title = null;
-			if (exception.Description == newSeries.Description)
+			if (exception.Description == newSeries.Description || (exception.Description == "" && newSeries.Description is null))
 				exception.Description = null;
+			if (exception.Location == newSeries.Location || (exception.Location == "" && newSeries.Location is null))
+				exception.Location = null;
 
 			newSeries.Exceptions.Add(exception);
 		}

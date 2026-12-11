@@ -36,6 +36,9 @@ public class UpdateOccurrenceRequest
 	[Required(ErrorMessage = "La date et l'heure de la fin sont obligatoires.")]
 	public DateTime? EndAt { get; set; }
 
+	[MaxLength(500, ErrorMessage = "Le lieu doit avoir 500 caractères au maximum.")]
+	public string? Location { get; set; }
+
 	public bool ConfirmConflicts { get; set; }
 }
 
@@ -56,6 +59,7 @@ public class MeetingSeriesResponse
 	public MeetingKind Kind { get; set; }
 	public string Title { get; set; } = string.Empty;
 	public string? Description { get; set; }
+	public string? Location { get; set; }
 	public bool IsTeamMeeting { get; set; }
 	public bool IsFlexible { get; set; }
 	public RecurrenceFrequency Frequency { get; set; }
@@ -93,6 +97,7 @@ public class SeriesOccurrenceResponse
 	public DateTime EndAt { get; set; }
 	public string Title { get; set; } = string.Empty;
 	public string? Description { get; set; }
+	public string? Location { get; set; }
 	public bool IsException { get; set; }
 }
 

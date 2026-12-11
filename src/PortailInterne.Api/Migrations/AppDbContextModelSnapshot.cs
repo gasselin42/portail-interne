@@ -523,6 +523,10 @@ namespace PortailInterne.Api.Migrations
                     b.Property<int>("Kind")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Location")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("OrganizerId")
                         .HasColumnType("INTEGER");
 
@@ -558,6 +562,10 @@ namespace PortailInterne.Api.Migrations
 
                     b.Property<bool>("IsCancelled")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime>("OriginalStartLocal")
                         .HasColumnType("TEXT");
@@ -641,6 +649,10 @@ namespace PortailInterne.Api.Migrations
 
                     b.Property<int>("Kind")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("OrganizerId")
                         .HasColumnType("INTEGER");

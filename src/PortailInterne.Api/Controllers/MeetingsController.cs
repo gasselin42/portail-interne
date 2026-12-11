@@ -37,6 +37,10 @@ public class MeetingsController : ControllerBase
 		var title = request.Title.Trim();
 		var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
 
+		var (location, locationError) = MeetingChecks.ValidateLocation(request.Location);
+		if (locationError is not null)
+			return BadRequest(new { message = locationError });
+
 		var (participants, participantsError) = await _checks.LoadParticipantsAsync(request.Kind!.Value, request, _scope.CallerEmployeeId);
 		if (participantsError is not null)
 			return BadRequest(new { message = participantsError });
@@ -75,6 +79,7 @@ public class MeetingsController : ControllerBase
 			Description = description,
 			StartAt = start,
 			EndAt = end,
+			Location = location,
 			OrganizerId = _scope.CallerEmployeeId,
 			IsTeamMeeting = isTeamMeeting,
 			IsFlexible = request.IsFlexible,
@@ -160,6 +165,10 @@ public class MeetingsController : ControllerBase
 		var title = request.Title.Trim();
 		var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
 
+		var (location, locationError) = MeetingChecks.ValidateLocation(request.Location);
+		if (locationError is not null)
+			return BadRequest(new { message = locationError });
+
 		var organizer = await _checks.LoadPersonAsync(meeting.OrganizerId);
 		var (participants, error) = await _checks.LoadParticipantsAsync(meeting.Kind, request, meeting.OrganizerId);
 
@@ -196,6 +205,7 @@ public class MeetingsController : ControllerBase
 			meeting.Title,
 			meeting.StartAt,
 			meeting.EndAt,
+			meeting.Location,
 			meeting.Participants.Where(p => p.EmployeeId != meeting.OrganizerId).Select(p => p.EmployeeId).ToHashSet(),
 			meeting.Participants.Where(p => p.EmployeeId != meeting.OrganizerId && !newIds.Contains(p.EmployeeId)).ToList());
 
@@ -203,6 +213,7 @@ public class MeetingsController : ControllerBase
 		meeting.Description = description;
 		meeting.StartAt = start;
 		meeting.EndAt = end;
+		meeting.Location = location;
 		meeting.IsFlexible = request.IsFlexible;
 
 		meeting.Participants.RemoveAll(before.Removed.Contains);
@@ -433,6 +444,7 @@ public class MeetingsController : ControllerBase
 	{
 		var timeChanged = meeting.StartAt != before.Start || meeting.EndAt != before.End;
 		var titleChanged = meeting.Title != before.Title;
+		var locationChanged = meeting.Location != before.Location;
 
 		// 1. Retirés : l'ancien titre et l'ancienne heure, ceux qu'ils connaissaient
 		foreach (var p in before.Removed)
@@ -446,21 +458,15 @@ public class MeetingsController : ControllerBase
 		var added = participants.Where(p => !before.Ids.Contains(p.Id)).ToList();
 		AddInvitations(meeting, actor, added, conflicts, overlaps);
 
-		// 3. Conservés : seulement si l'heure ou le titre change
-		if (timeChanged || titleChanged)
+		// 3. Conservés : seulement si l'heure, le titre ou le lieu change
+		if (timeChanged || titleChanged || locationChanged)
 		{
 			foreach (var p in participants.Where(p => before.Ids.Contains(p.Id)))
 			{
 				NotificationType type = NotificationType.MeetingUpdated;
 				var when = MeetingTexts.FormatWhen(meeting.StartAt, p.Zone);
-				string text;
-
-				if (titleChanged && timeChanged)
-					text = $"{actor.FullName} a renommé « {before.Title} » en « {meeting.Title} » et modifié son horaire : {when}.";
-				else if (titleChanged)
-					text = $"{actor.FullName} a renommé « {before.Title} » en « {meeting.Title} ».";
-				else
-					text = $"{actor.FullName} a modifié l'horaire de « {meeting.Title} » : {when}.";
+				
+				string text = MeetingTexts.DescribeChanges(actor.FullName, $"« {before.Title} »", titleChanged ? meeting.Title : null, timeChanged ? when : null, locationChanged, meeting.Location);
 
 				if (timeChanged && conflicts.Any(c => c.EmployeeId == p.Id))
 					text += " Ça chevauche un autre de tes événements." + (meeting.IsTeamMeeting ? " Meeting d'équipe : il a priorité." : "");
@@ -492,6 +498,6 @@ public class MeetingsController : ControllerBase
 		_db.Notifications.Add(MeetingTexts.Notification(recipientId, type, start, zone, message));
 	}
 
-	private record MeetingBefore(string Title, DateTime Start, DateTime End, HashSet<int> Ids, List<MeetingParticipant> Removed);
+	private record MeetingBefore(string Title, DateTime Start, DateTime End, string? Location, HashSet<int> Ids, List<MeetingParticipant> Removed);
 
 }

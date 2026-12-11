@@ -62,7 +62,7 @@ function MeetingForm({ initialDate, onClose, onSaved, onSeriesSaved, seriesEdit,
 	const startTime = Math.max(540, earliestStart(startDate))
 
 	// D'où viennent le titre, la description et les heures de départ quand on modifie une série.
-	const seriesSource: Pick<MeetingResponse, "title" | "description" | "startAt" | "endAt"> | undefined =
+	const seriesSource: Pick<MeetingResponse, "title" | "description" | "startAt" | "endAt" | "location"> | undefined =
 		seriesEdit === undefined
 			? undefined
 			: seriesEdit.scope === "all"
@@ -71,6 +71,7 @@ function MeetingForm({ initialDate, onClose, onSaved, onSeriesSaved, seriesEdit,
 					description: seriesEdit.detail.series.description,
 					startAt: seriesEdit.detail.series.firstStartAt,
 					endAt: seriesEdit.detail.series.firstEndAt,
+					location: seriesEdit.detail.series.location
 				}
 				: seriesEdit.occurrence
 
@@ -79,6 +80,7 @@ function MeetingForm({ initialDate, onClose, onSaved, onSeriesSaved, seriesEdit,
 	const [kind, setKind] = useState<MeetingKindId>(meeting?.meeting.kind ?? seriesEdit?.detail.series.kind ?? MeetingKind.Meeting)
 	const [title, setTitle] = useState(meeting?.meeting.title ?? seriesSource?.title ?? "")
 	const [description, setDescription] = useState(meeting?.meeting.description ?? seriesSource?.description ?? "")
+	const [location, setLocation] = useState(meeting?.meeting.location ?? seriesSource?.location ?? "")
 	const [date, setDate] = useState<string>(times?.date ?? startDate)
 	const [start, setStart] = useState(times?.start ?? startTime)
 	const [end, setEnd] = useState(times?.end ?? Math.min(startTime + 60, 1440))
@@ -114,6 +116,7 @@ function MeetingForm({ initialDate, onClose, onSaved, onSeriesSaved, seriesEdit,
 		description: description.trim() || null,
 		startAt: zonedToUtc(date, start),
 		endAt: zonedToUtc(date, end),
+		location: location.trim() || null,
 		isFlexible: kind === MeetingKind.PersonalBlock && isFlexible,
 		participantIds: kind === MeetingKind.PersonalBlock ? [] : participants.map(p => p.id),
 	}
@@ -260,6 +263,20 @@ function MeetingForm({ initialDate, onClose, onSaved, onSeriesSaved, seriesEdit,
 							className={inputClass}
 						/>
 					</div>
+				</div>
+				<div className="mt-5">
+					<label htmlFor="location" className={labelClass}>
+						Lieu (facultif)
+					</label>
+					<input
+						id="location"
+						type="text"
+						placeholder="Salle, adresse ou lien de visio (Teams, Zoom…)"
+						value={location}
+						maxLength={500}
+						onChange={(e) => setLocation(e.target.value)}
+						className={inputClass}
+					/>
 				</div>
 				<div className="mt-5 grid gap-5 sm:grid-cols-3">
 					<div>

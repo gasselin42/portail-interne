@@ -14,6 +14,7 @@ public record Occurrence(
 	DateTime EndAt,
 	string Title,
 	string? Description,
+	string? Location,
 	bool IsException);
 
 /// <summary>
@@ -136,12 +137,16 @@ public static class RecurrenceExpander
 		var start = exception?.StartAt ?? ToUtc(local, zone);
 		var end = exception?.EndAt ?? start + TimeSpan.FromMinutes(series.DurationMinutes);
 
+		var description = exception?.Description ?? series.Description;
+		var location = exception?.Location ?? series.Location;
+
 		return new Occurrence(
 			local,
 			start,
 			end,
 			exception?.Title ?? series.Title,
-			exception?.Description ?? series.Description,
+			description == "" ? null : description,
+			location == "" ? null : location,
 			exception is not null);
 	}
 
