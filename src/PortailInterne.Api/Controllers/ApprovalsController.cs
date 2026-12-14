@@ -50,7 +50,7 @@ public class ApprovalsController : ControllerBase
             {
                 Id = a.Id,
                 EmployeeId = a.EmployeeId,
-                EmployeeFirstName = a.Employee.FirstName,
+                EmployeeFirstName = a.Employee.PreferredName ?? a.Employee.FirstName,
                 EmployeeLastName = a.Employee.LastName,
                 Date = a.Date,
 				StartTime = a.StartTime,
@@ -75,7 +75,7 @@ public class ApprovalsController : ControllerBase
             {
                 Id = a.Id,
                 EmployeeId = a.EmployeeId,
-                EmployeeFirstName = a.Employee.FirstName,
+                EmployeeFirstName = a.Employee.PreferredName ?? a.Employee.FirstName,
                 EmployeeLastName = a.Employee.LastName,
                 Date = a.Date,
 				PlannedStart = a.PlannedStart,

@@ -6,24 +6,30 @@ export type CreateEmployeeRequest = {
 	lastName: string
 	email: string
 	departement: DepartementId
+	officeLocation?: string
 	role: RoleId
 	jobTitle?: string
-	phoneNumber?: string
+	workPhone?: string
+	phoneExtension?: string
 	managerId?: number
 	leaveDays: number
 	siteId: number
+	hireDate: string
 }
 
 export type UpdateEmployeeRequest = {
 	firstName: string
 	lastName: string
 	departement: DepartementId
+	officeLocation?: string
 	role: RoleId
 	jobTitle?: string
-	phoneNumber?: string
+	workPhone?: string
+	phoneExtension?: string
 	managerId?: number
 	leaveDays: number
 	siteId: number
+	hireDate: string
 }
 
 export type CreateEmployeeResponse = {
@@ -82,8 +88,11 @@ export async function createEmployee(
 	form.append("role", String(body.role))
 	form.append("annualLeaveDays", String(body.leaveDays))
 	form.append("siteId", String(body.siteId))
+	form.append("hireDate", body.hireDate)
+	if (body.officeLocation) form.append("officeLocation", body.officeLocation)
 	if (body.jobTitle) form.append("jobTitle", body.jobTitle)
-	if (body.phoneNumber) form.append("phoneNumber", body.phoneNumber)
+	if (body.workPhone) form.append("workPhone", body.workPhone)
+	if (body.phoneExtension) form.append("phoneExtension", body.phoneExtension)
 	if (body.managerId) form.append("managerId", String(body.managerId))
 	if (photo) form.append("photo", photo)
 
@@ -111,8 +120,11 @@ export async function updateEmployee(
 	form.append("role", String(body.role))
 	form.append("annualLeaveDays", String(body.leaveDays))
 	form.append("siteId", String(body.siteId))
+	form.append("hireDate", body.hireDate)
+	if (body.officeLocation) form.append("officeLocation", body.officeLocation)
 	if (body.jobTitle) form.append("jobTitle", body.jobTitle)
-	if (body.phoneNumber) form.append("phoneNumber", body.phoneNumber)
+	if (body.workPhone) form.append("workPhone", body.workPhone)
+	if (body.phoneExtension) form.append("phoneExtension", body.phoneExtension)
 	if (body.managerId) form.append("managerId", String(body.managerId))
 	if (photo) form.append("photo", photo)
 

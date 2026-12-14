@@ -24,6 +24,8 @@ import { useAsync } from "../hooks/useAsync"
 import { listSites } from "../api/sites"
 import { useSession } from "../session/useSession"
 import { isGlobalAdmin } from "../session/permission"
+import { PhoneInput } from "../components/common/PhoneInput"
+import { formatPhone } from "../utils/phone"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -32,11 +34,15 @@ export function CreateEmployeePage() {
 	const [lastName, setLastName] = useState<string>("")
 	const [email, setEmail] = useState<string>("")
 	const [departement, setDepartement] = useState<DepartementId | null>(null)
+	const [officeLocation, setOfficeLocation] = useState<string>("")
 	const [role, setRole] = useState<RoleId | null>(null)
 	const [jobTitle, setJobTitle] = useState<string>("")
 	const [leaveDays, setLeaveDays] = useState(20)
-	const [phoneNumber, setPhoneNumber] = useState<string>("")
+	const [workPhone, setWorkPhone] = useState<string>("")
+	const [phoneExtension, setPhoneExtension] = useState<string>("")
 	const [manager, setManager] = useState<EmployeeOption | null>(null)
+	const [hireDate, setHireDate] = useState<string>("")
+
 	const [photo, setPhoto] = useState<File | null>(null)
 	const [photoPreview, setPhotoPreview] = useState<string | null>(null)
 	const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(null)
@@ -46,6 +52,7 @@ export function CreateEmployeePage() {
 	const [erreur, setErreur] = useState<string | null>(null)
 	const errorRef = useRef<HTMLDivElement>(null)
 	
+	const [createdId, setCreatedId] = useState<number | null>(null)
 	const [temporaryPassword, setTemporaryPassword] = useState<string>("")
 	const [passwordDialogOpen, setPasswordDialogOpen] = useState(false)
 	
@@ -65,6 +72,8 @@ export function CreateEmployeePage() {
 	const photoInputRef = useRef<HTMLInputElement>(null)
 
 	const sites = useAsync((signal) => listSites(signal), [])
+	const site = sites.data?.find((s) => s.id === siteId)
+	const workPhoneCountry = (site?.countryCode ?? me?.siteCountryCode ?? "CA")
 
 	useEffect(() => {
 		if (!enEdition || employeId === null) return
@@ -75,12 +84,15 @@ export function CreateEmployeePage() {
 				setLastName(employee.lastName)
 				setEmail(employee.email)
 				setDepartement(employee.departement)
+				setOfficeLocation(employee.officeLocation ?? "")
 				setRole(employee.role as RoleId)
 				setJobTitle(employee.jobTitle)
-				setPhoneNumber(employee.phoneNumber)
+				setWorkPhone(employee.workPhone ?? "")
+				setPhoneExtension(employee.phoneExtension ?? "")
 				setLeaveDays(employee.annualLeaveDays)
 				setSiteId(employee.siteId)
 				setOriginalSiteId(employee.siteId)
+				setHireDate(employee.hireDate)
 				setManager(
 					employee.managerId !== null
 						? {
@@ -137,12 +149,15 @@ export function CreateEmployeePage() {
 						firstName,
 						lastName,
 						departement,
+						officeLocation,
 						role,
 						jobTitle,
-						phoneNumber,
+						workPhone,
+						phoneExtension,
 						managerId: manager?.id,
 						leaveDays,
-						siteId: siteId!
+						siteId: siteId!,
+						hireDate
 					},
 					photo,
 				)
@@ -156,16 +171,20 @@ export function CreateEmployeePage() {
 					lastName,
 					email,
 					departement: departement,
+					officeLocation,
 					role: role,
 					jobTitle,
-					phoneNumber,
+					workPhone,
+					phoneExtension,
 					managerId: manager?.id,
 					leaveDays,
-					siteId: siteId!
+					siteId: siteId!,
+					hireDate
 				},
 				photo,
 			)
 
+			setCreatedId(data.employeeId)
 			setTemporaryPassword(data.temporaryPassword)
 			setPasswordDialogOpen(true)
 		} catch (e) {
@@ -244,7 +263,7 @@ export function CreateEmployeePage() {
 				{erreur && <ErrorBanner message={erreur} dismissible onDismiss={() => setErreur(null)} />}
 			</div>
 
-			<section className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm shadow-slate-200/50">
+			<section className="overflow-hidden rounded-2xl border border-edge bg-white p-6 shadow-sm shadow-slate-200/50">
 				<form noValidate onSubmit={handleSubmit} className="space-y-5">
 					<p className="text-sm text-slate-500">
 						Les champs marqués d’un <span className="text-red-600">*</span> sont obligatoires.
@@ -273,7 +292,7 @@ export function CreateEmployeePage() {
 										accept="image/jpeg,image/png,image/webp"
 										onChange={(e) => handlePhoto(e.target.files?.[0])}
 										aria-describedby={photoError ? "photo-hint photo-error" : "photo-hint"}
-										className={`block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border file:border-slate-200 file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-slate-700 file:cursor-pointer file:shadow-sm file:transition hover:file:bg-slate-100 ${focusRing}`}
+										className={`block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border file:border-edge file:bg-white file:px-4 file:py-2 file:text-sm file:font-medium file:text-slate-700 file:cursor-pointer file:shadow-sm file:transition hover:file:bg-slate-100 ${focusRing}`}
 									/>
 									{photo && (
 										<button
@@ -472,7 +491,9 @@ export function CreateEmployeePage() {
 							/>
 						</div>
 						<div>
-							<label htmlFor="annualLeaveDays" className={labelClass}>Congés par année</label>
+							<label htmlFor="annualLeaveDays" className={labelClass}>
+								Congés par année
+							</label>
 							<input
 								id="annualLeaveDays"
 								type="number"
@@ -486,20 +507,69 @@ export function CreateEmployeePage() {
 
 					<div className="grid gap-5 sm:grid-cols-2">
 						<div>
-							<label
-								htmlFor="phoneNumber"
-								className={labelClass}
-							>
-								Téléphone
+							<label htmlFor="officeLocation" className={labelClass}>
+								Local
 							</label>
 							<input
-								id="phoneNumber"
-								type="tel"
-								value={phoneNumber}
-								onChange={(e) => setPhoneNumber(e.target.value)}
+								id="officeLocation"
+								type="text"
+								value={officeLocation}
+								onChange={(e) => setOfficeLocation(e.target.value)}
 								className={inputClass}
 							/>
 						</div>
+						<div>
+							<label htmlFor="hireDate" className={labelClass}>
+								Date d'embauche
+								<span className="ml-0.5 text-red-600" aria-hidden="true">
+									*
+								</span>
+							</label>
+							<input
+								id="hireDate"
+								type="date"
+								required
+								min="1950-01-01"
+								value={hireDate}
+								onChange={(e) => setHireDate(e.target.value)}
+								className={inputClass}
+							/>
+						</div>
+					</div>
+
+					<div>
+						<div className="grid grid-cols-[1fr_6rem] gap-3">
+							<div>
+								<label htmlFor="workPhone" className={labelClass}>
+									Ligne directe
+								</label>
+								<PhoneInput id="workPhone" key={`${workPhoneCountry}-${originalSiteId ?? "nouveau"}`} value={workPhone} defaultCountry={workPhoneCountry} onChange={setWorkPhone} />
+							</div>
+							<div>
+								<label htmlFor="phoneExtension" className={labelClass}>
+									Poste
+								</label>
+								<input
+									id="phoneExtension"
+									type="text"
+									inputMode="numeric"
+									maxLength={6}
+									value={phoneExtension}
+									onChange={(e) => setPhoneExtension(e.target.value)}
+									className={inputClass}
+								/>
+							</div>
+						</div>
+						{site && (
+							<p className="mt-1.5 text-xs text-slate-500">
+								{site.mainPhoneNumber
+									? `Le poste se compose au numéro principal du site, ${formatPhone(site.mainPhoneNumber, workPhoneCountry)}, et non à la ligne directe.`
+									: "Le site n'a pas de numéro principal : le poste s'affichera seul."}
+							</p>
+						)}
+					</div>
+
+					<div>
 						<div>
 							<label htmlFor="manager" className={labelClass}>
 								Manager
@@ -527,8 +597,9 @@ export function CreateEmployeePage() {
 				password={temporaryPassword}
 				employeeName={`${firstName} ${lastName}`}
 				onClose={() => {
-					navigate("/admin/accounts")
+					navigate(`/employees/${createdId}`)
 				}}
+				closeLabel="Voir sa fiche"
 			/>
 		</div>
 	)

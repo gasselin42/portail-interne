@@ -161,7 +161,7 @@ export function AdminAccountsPage() {
 				<ErrorBanner message={actionError} dismissible onDismiss={() => setActionError(null)} />
 			}
 
-			<section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50">
+			<section className="overflow-hidden rounded-2xl border border-edge bg-white shadow-sm shadow-slate-200/50">
 				{error ? (
 					<div className="p-4">
 						<ErrorBanner message={error} onRetry={retry} />
@@ -176,7 +176,7 @@ export function AdminAccountsPage() {
 					<div className="overflow-x-auto">
 						<table className="w-full min-w-[720px] border-collapse text-left">
 							<thead>
-								<tr className="border-b border-slate-200 bg-slate-50/80">
+								<tr className="border-b border-divider bg-slate-50/80">
 									<th className="px-5 py-3.5 text-xs font-semibold tracking-wide text-slate-500 uppercase">
 										Nom
 									</th>
@@ -204,7 +204,7 @@ export function AdminAccountsPage() {
 								{accounts.map((account) => (
 									<tr
 										key={account.userAccountId}
-										className="border-b border-slate-100 transition last:border-b-0 hover:bg-slate-50/70"
+										className="border-b border-divider transition last:border-b-0 hover:bg-slate-50/70"
 									>
 										<td className="px-5 py-3.5 text-sm font-medium text-slate-900">
 											{account.lastName}

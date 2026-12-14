@@ -51,7 +51,7 @@ export function PresenceDialog({ open, onClose, onDeparted }: Props) {
 			)}
 			<div className="mt-4">
 				<PresenceSummary />
-				<section className="mt-5 border-t border-slate-200 pt-4">
+				<section className="mt-5 border-t border-divider pt-4">
 					<h3 className={sectionTitle}>À venir</h3>
 					<UpcomingList />
 				</section>

@@ -36,7 +36,7 @@ export function TeamVisibilitySection({ site }: { site: Site}) {
 	}
 	
 	return (
-		<section className="mt-8 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/50">
+		<section className="mt-8 overflow-hidden rounded-2xl border border-edge bg-white shadow-sm shadow-slate-200/50">
 			<div className="px-4 py-3">
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<h2 className={sectionTitle}>Visibilité de l'équipe</h2>

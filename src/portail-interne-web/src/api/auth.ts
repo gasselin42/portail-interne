@@ -1,3 +1,4 @@
+import type { CountryCode } from "libphonenumber-js"
 import type { DepartementId, RoleId } from "./admin"
 import { apiFetch, readApiError } from "./client"
 import { clearSession, TOKEN_KEY } from "./session"
@@ -12,11 +13,15 @@ export type LoginResponse = {
 export type Me = {
 	employeeId: number
 	firstName: string
+	preferredName: string | null
 	lastName: string
 	email: string
 	jobTitle: string
-	phoneNumber: string | null
+	workPhone: string | null
+	siteMainPhoneNumber: string | null
+	phoneExtension: string | null
 	departement: DepartementId
+	officeLocation: string | null
 	role: RoleId
 	isManager: boolean
 	canSeeTeam: boolean
@@ -24,6 +29,9 @@ export type Me = {
 	isActive: boolean
 	siteId: number
 	siteTimeZoneId: string
+	siteCountryCode: CountryCode
+	languages: string[]
+	hireDate: string
 }
 
 function tokenIsExpired(token: string): boolean {

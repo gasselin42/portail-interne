@@ -102,7 +102,7 @@ public class TeamController : ControllerBase
 			.Where(e => ids.Contains(e.Id))
 			.OrderBy(e => e.Id != callerId)
 			.ThenBy(e => e.LastName)
-			.ThenBy(e => e.FirstName)
+			.ThenBy(e => e.DisplayFirstNameKey)
 			.ToListAsync();
 
 		List<TeamMemberResponse> liste = [];
@@ -115,7 +115,7 @@ public class TeamController : ControllerBase
 			liste.Add(new TeamMemberResponse
 			{
 				EmployeeId = member.Id,
-				FirstName = member.FirstName,
+				FirstName = member.PreferredName ?? member.FirstName,
 				LastName = member.LastName,
 				JobTitle = member.JobTitle,
 				Details = details,

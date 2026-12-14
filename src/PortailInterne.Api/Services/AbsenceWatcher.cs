@@ -50,7 +50,7 @@ public class AbsenceWatcher
 			if (!absence.UnconfirmedReturnNotified && dayOver)
 			{
 				var date = absence.Date.ToString("dddd d MMMM", new CultureInfo("fr-CA"));
-				await _notifier.NotifyManagersAsync(absence.Employee.Id, null, NotificationType.AbsenceReturnUnconfirmed, $"{absence.Employee.FirstName} {absence.Employee.LastName} n'a pas confirmé son retour, {date}.");
+				await _notifier.NotifyManagersAsync(absence.Employee.Id, null, NotificationType.AbsenceReturnUnconfirmed, $"{absence.Employee.PreferredName ?? absence.Employee.FirstName} {absence.Employee.LastName} n'a pas confirmé son retour, {date}.");
 				absence.UnconfirmedReturnNotified = true;
 			}
 		}

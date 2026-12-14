@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
 
 using PortailInterne.Api.Dtos;
 using PortailInterne.Api.Data;
@@ -13,20 +14,14 @@ namespace PortailInterne.Api.Controllers;
 [ApiController]
 [Authorize(Roles = Roles.Admins)]
 [Route("api/admin")]
-public class AdminController : ControllerBase
+public class AdminController(AppDbContext db, PasswordService passwords, PhotoStorage photos, AccessScope scope, SiteClock clock, ProfileService profile) : ControllerBase
 {
-	private readonly AppDbContext _db;
-	private readonly PasswordService _passwords;
-	private readonly PhotoStorage _photos;
-	private readonly AccessScope _scope;
-
-	public AdminController(AppDbContext db, PasswordService passwords, PhotoStorage photos, AccessScope scope)
-	{
-		_db = db;
-		_passwords = passwords;
-		_photos = photos;
-		_scope = scope;
-	}
+	private readonly AppDbContext _db = db;
+	private readonly PasswordService _passwords = passwords;
+	private readonly PhotoStorage _photos = photos;
+	private readonly AccessScope _scope = scope;
+	private readonly SiteClock _clock = clock;
+	private readonly ProfileService _profile = profile;
 
 	[HttpGet("ping")]
 	public ActionResult Ping()
@@ -41,7 +36,8 @@ public class AdminController : ControllerBase
 	{
 		var siteId = _scope.IsGlobalAdmin ? request.SiteId!.Value : await _scope.CallerSiteIdAsync();
 
-		if (!await _db.Sites.AnyAsync(s => s.Id == siteId))
+		var site = await _db.Sites.FirstOrDefaultAsync(s => s.Id == siteId);
+		if (site is null)
 			return BadRequest(new { message = "Le site choisi n'existe pas." });
 	
 		var managerError = await ValidateManagerAsync(request.ManagerId, null, siteId);
@@ -61,6 +57,18 @@ public class AdminController : ControllerBase
 				return BadRequest(new { message = photoError});
 		}
 
+		var phoneNumber = PhoneNumberRules.Normalize(request.WorkPhone, site.CountryCode);
+
+		if (phoneNumber.Error is not null)
+			return BadRequest(new { message = phoneNumber.Error });
+
+		if (!string.IsNullOrWhiteSpace(request.PhoneExtension) && !Regex.IsMatch(request.PhoneExtension.Trim(), "^[0-9]{1,6}$"))
+			return BadRequest(new { message = "Le poste doit contenir de 1 à 6 chiffres."});
+
+		var today = await _clock.TodayForSiteAsync(siteId);
+		if (request.HireDate is not null && (request.HireDate.Value.Year < 1950 || today.AddYears(1) <= request.HireDate))
+			return BadRequest(new { message = "Date d'embauche invalide." });
+
 		string email = request.Email.Trim().ToLowerInvariant();
 
         if (await _db.UserAccounts.AnyAsync(u => u.Email == email)
@@ -76,13 +84,17 @@ public class AdminController : ControllerBase
 			LastName = request.LastName.Trim(),
 			Email = email,
 			Departement = request.Departement!.Value,
+			OfficeLocation = string.IsNullOrWhiteSpace(request.OfficeLocation) ? null : request.OfficeLocation.Trim(),
 			JobTitle = request.JobTitle?.Trim() ?? string.Empty,
-            PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber,
+            WorkPhone = phoneNumber.Number,
+			PhoneExtension = string.IsNullOrWhiteSpace(request.PhoneExtension) ? null : request.PhoneExtension.Trim(),
 			ManagerId = request.ManagerId,
 			AnnualLeaveDays = request.AnnualLeaveDays!.Value,
 			SiteId = siteId,
+			Site = site,
 			IsActive = true,
 			CreatedAt = DateTime.UtcNow,
+			HireDate = request.HireDate!.Value,
 			UserAccount = new UserAccount
 			{
 				Email = email,
@@ -93,6 +105,13 @@ public class AdminController : ControllerBase
 				CreatedAt = DateTime.UtcNow
 			}
 		};
+
+		if (request.Profile is not null)
+		{
+			var applyError = await _profile.ApplyAsync(employee, request.Profile);
+			if (applyError is not null)
+				return BadRequest(new { message = applyError });
+		}
 
 		if (photo is not null && photo.Length > 0)
 			employee.PhotoFileName = await _photos.SaveAsync(photo);
@@ -130,6 +149,7 @@ public class AdminController : ControllerBase
 			.AsNoTracking()
 			.Include(e => e.UserAccount)
 			.Include(e => e.Site)
+			.Include(e => e.Languages)
 			.FirstOrDefaultAsync(e => e.Id == id);
 
         if (employee is null || employee.UserAccount is null || employee.UserAccount.Role is null)
@@ -147,21 +167,28 @@ public class AdminController : ControllerBase
         {
             Id = employee.Id,
             FirstName = employee.FirstName,
+			PreferredName = employee.PreferredName,
             LastName = employee.LastName,
             Email = employee.Email,
 			SiteName = employee.Site.Name,
             JobTitle = employee.JobTitle,
             Departement = employee.Departement,
-            PhoneNumber = employee.PhoneNumber ?? string.Empty,
+			OfficeLocation = employee.OfficeLocation,
+            WorkPhone = employee.WorkPhone,
+			PhoneExtension = employee.PhoneExtension,
+			SiteMainPhoneNumber = employee.Site.MainPhoneNumber,
+			SiteCountryCode = employee.Site.CountryCode,
             ManagerId = employee.ManagerId,
-			ManagerFirstName = manager?.FirstName,
+			ManagerFirstName = manager?.PreferredName ?? manager?.FirstName,
 			ManagerLastName = manager?.LastName,
             Role = employee.UserAccount.Role.Value,
             PhotoUrl = employee.PhotoFileName == null
                 ? null
                 : PhotoStorage.UrlFor(employee.PhotoFileName),
 			AnnualLeaveDays = employee.AnnualLeaveDays,
-			SiteId = employee.SiteId
+			SiteId = employee.SiteId,
+			HireDate = employee.HireDate,
+			Languages = employee.Languages.Select(l => l.LanguageCode).Order().ToList()
         };
 
         return Ok(employeeDetails);
@@ -201,7 +228,8 @@ public class AdminController : ControllerBase
 
 		var siteId = _scope.IsGlobalAdmin ? request.SiteId!.Value : await _scope.CallerSiteIdAsync();
 
-		if (!await _db.Sites.AnyAsync(s => s.Id == siteId))
+		var site = await _db.Sites.FirstOrDefaultAsync(s => s.Id == siteId);
+		if (site is null)
 			return BadRequest(new { message = "Le site choisi n'existe pas." });
 		
         var managerError = await ValidateManagerAsync(request.ManagerId, id, siteId);
@@ -211,6 +239,18 @@ public class AdminController : ControllerBase
 
         if (employee.UserAccount is null || request.Role is null)
 			return BadRequest(new { message = "Rôle manquant." });
+
+		var phoneNumber = PhoneNumberRules.Normalize(request.WorkPhone, site.CountryCode);
+
+		if (phoneNumber.Error is not null)
+			return BadRequest(new { message = phoneNumber.Error });
+
+		if (!string.IsNullOrWhiteSpace(request.PhoneExtension) && !Regex.IsMatch(request.PhoneExtension.Trim(), "^[0-9]{1,6}$"))
+			return BadRequest(new { message = "Le poste doit contenir de 1 à 6 chiffres."});
+
+		var today = await _clock.TodayForSiteAsync(siteId);
+		if (request.HireDate is not null && (request.HireDate.Value.Year < 1950 || today.AddYears(1) <= request.HireDate))
+			return BadRequest(new { message = "Date d'embauche invalide." });
 
 		var ancienNom = employee.PhotoFileName;
 		if (photo is not null && photo.Length > 0)
@@ -225,11 +265,14 @@ public class AdminController : ControllerBase
 		employee.LastName = request.LastName.Trim();
 		employee.JobTitle = request.JobTitle?.Trim() ?? string.Empty;
 		employee.Departement = request.Departement!.Value;
-		employee.PhoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber;
+		employee.OfficeLocation = string.IsNullOrWhiteSpace(request.OfficeLocation) ? null : request.OfficeLocation.Trim();
+		employee.WorkPhone = phoneNumber.Number;
+		employee.PhoneExtension = string.IsNullOrWhiteSpace(request.PhoneExtension) ? null : request.PhoneExtension.Trim();
 		employee.ManagerId = request.ManagerId;
 		employee.UserAccount.Role = request.Role;
 		employee.AnnualLeaveDays = request.AnnualLeaveDays!.Value;
 		employee.SiteId = siteId;
+		employee.HireDate = request.HireDate!.Value;
 
 		var photoChanged = ancienNom != employee.PhotoFileName;
 
@@ -278,14 +321,14 @@ public class AdminController : ControllerBase
 
 		var accounts = await query
 			.OrderBy(u => u.Employee.LastNameKey)
-			.ThenBy(u => u.Employee.FirstNameKey)
+			.ThenBy(u => u.Employee.DisplayFirstNameKey)
 			.ThenBy(u => u.Id)
 			.Select(u => new AccountListItemResponse
 			{
 				UserAccountId = u.Id,
 				EmployeeId = u.EmployeeId,
 				Email = u.Email,
-				FirstName = u.Employee.FirstName,
+				FirstName = u.Employee.PreferredName ?? u.Employee.FirstName,
 				LastName = u.Employee.LastName,
 				Role = u.Role!.Value,
 				Departement = u.Employee.Departement,

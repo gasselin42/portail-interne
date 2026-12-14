@@ -134,7 +134,7 @@ export function ChangePassword() {
 				/>
 			)}
 
-			<section className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm shadow-slate-200/50">
+			<section className="overflow-hidden rounded-2xl border border-edge bg-white p-6 shadow-sm shadow-slate-200/50">
 				{form}
 			</section>
 		</div>

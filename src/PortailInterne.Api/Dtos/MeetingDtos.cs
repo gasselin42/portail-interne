@@ -26,6 +26,9 @@ public class MeetingFormRequest
 	[Required(ErrorMessage = "La date et l'heure de la fin sont obligatoires.")]
 	public DateTime? EndAt { get; set; }
 
+	[MaxLength(500, ErrorMessage = "Le lieu doit avoir 500 caractères au maximum.")]
+	public string? Location { get; set; }
+
 	public bool IsFlexible { get; set; }
 
 	public List<int> ParticipantIds { get; set; } = [];
@@ -46,19 +49,17 @@ public class SaveMeetingColorRequest
 	public string? Color { get; set; }
 }
 
-public class SaveMeetingResponseRequest
-{
-	public ParticipantResponse Response { get; set; }
-}
-
 public class MeetingResponse
 {
 	public int Id { get; set; }
+	public int? SeriesId { get; set; }
 	public MeetingKind Kind { get; set; }
 	public string Title { get; set; } = string.Empty;
 	public string? Description { get; set; }
 	public DateTime StartAt { get; set; }
 	public DateTime EndAt { get; set; }
+	public DateTime? OriginalStartLocal { get; set; }
+	public string? Location { get; set; }
 	public int OrganizerId { get; set; }
 	public bool IsTeamMeeting { get; set; }
 	public bool IsFlexible { get; set; }

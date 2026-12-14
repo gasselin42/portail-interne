@@ -8,7 +8,8 @@ import { addDays, startOfWeek, todayIso, utcToZoned } from "../../utils/date"
 import { DayView } from "../calendar/DayView"
 import { WeekView } from "../calendar/WeekView"
 import { ErrorBanner } from "../feedback/Banner"
-import { Widget } from "./Widget"
+import { Widget, WidgetMessage } from "./Widget"
+import type { MeetingResponse } from "../../api/meetings"
 
 export function WeekWidget() {
 	const today = todayIso()
@@ -23,11 +24,9 @@ export function WeekWidget() {
 	const isDesktop = useMediaQuery("(min-width: 48rem)")
 	const navigate = useNavigate()
 
-	function handleOpenMeeting(id: number) {
-		const meeting = calendar?.meetings.find((m) => m.id === id)
-		if (meeting === undefined) return
+	function handleOpenMeeting(meeting: MeetingResponse) {
 		const date = utcToZoned(meeting.startAt).date
-		navigate(`/calendar?vue=jour&date=${date}&evenement=${id}`)
+		navigate(`/calendar?vue=semaine&date=${date}${meeting.seriesId !== null && meeting.originalStartLocal !== null ? `&serie=${meeting.seriesId}&occurrence=${meeting.originalStartLocal}` : `&evenement=${meeting.id}`}`)
 	}
 
 	return (
@@ -35,9 +34,7 @@ export function WeekWidget() {
 			{error ? (
 				<ErrorBanner message={error} onRetry={retry} />
 			) : loading ? (
-				<p role="status" className="text-center text-sm text-slate-500">
-					Chargement…
-				</p>
+				<WidgetMessage role="status" message="Chargement…" />
 			) : isDesktop ? (
 				<WeekView
 					days={days}
@@ -48,6 +45,7 @@ export function WeekWidget() {
 					today={today}
 					density={preferences?.calendarDensity}
 					onOpenMeeting={handleOpenMeeting}
+					embedded
 				/>
 			) : (
 				<DayView
@@ -57,6 +55,7 @@ export function WeekWidget() {
 					range={preferences?.calendarHourRange ?? CalendarHourRange.WorkHours}
 					density={preferences?.calendarDensity}
 					onOpenMeeting={handleOpenMeeting}
+					embedded
 				/>
 			)}
 		</Widget>

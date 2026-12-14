@@ -21,6 +21,7 @@ builder.Services.AddSingleton<IAppClock, AppClock>();
 builder.Services.AddSingleton<PhotoStorage>();
 
 builder.Services.AddScoped<SiteClock>();
+builder.Services.AddScoped<ProfileService>();
 builder.Services.AddScoped<MustChangePasswordFilter>();
 
 builder.Services.AddHttpContextAccessor();
@@ -28,6 +29,11 @@ builder.Services.AddScoped<AccessScope>();
 
 builder.Services.AddScoped<LeaveUsageService>();
 builder.Services.AddScoped<EffectiveScheduleService>();
+builder.Services.AddScoped<MeetingChecks>();
+builder.Services.AddScoped<SeriesOccurrences>();
+builder.Services.AddScoped<AvailabilityService>();
+builder.Services.AddScoped<SlotFinder>();
+builder.Services.AddScoped<SeriesNotifier>();
 builder.Services.AddScoped<AbsenceNotifier>();
 
 builder.Services.AddScoped<AbsenceWatcher>();
@@ -113,9 +119,12 @@ if (app.Environment.IsDevelopment())
     using (var scope = app.Services.CreateScope())
     {
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+		var logger = scope.ServiceProvider.GetRequiredService<ILogger<AppDbContext>>();
         db.Database.Migrate(); // À éviter en prod
         DbSeeder.Seed(db);
 		DbSeeder.BackfillSearchKeys(db);
+		DbSeeder.BackfillPhoneNumbers(db, logger);
+		DbSeeder.BackfillHireDates(db);
     }
 
     app.UseSwagger();

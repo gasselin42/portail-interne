@@ -6,6 +6,7 @@ using PortailInterne.Api.Data;
 using PortailInterne.Api.Dtos;
 using PortailInterne.Api.Models;
 using PortailInterne.Api.Services;
+using System.ComponentModel.DataAnnotations;
 
 namespace PortailInterne.Api.Controllers;
 
@@ -16,15 +17,19 @@ public class EmployeesController : ControllerBase
 {
     private readonly AppDbContext _db;
 	private readonly AccessScope _scope;
+	private readonly SiteClock _clock;
+	private readonly ProfileService _profile;
 
-    public EmployeesController(AppDbContext db, AccessScope scope)
+    public EmployeesController(AppDbContext db, AccessScope scope, SiteClock clock, ProfileService profile)
     {
         _db = db;
 		_scope = scope;
+		_clock = clock;
+		_profile = profile;
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<EmployeeListItemResponse>>> List([FromQuery] string? search, [FromQuery] int? siteId)
+    public async Task<ActionResult<List<EmployeeListItemResponse>>> List([FromQuery] string? search, [FromQuery] int? siteId, [FromQuery] string? language)
     {
         var query = _db.Employees
             .AsNoTracking()
@@ -35,21 +40,36 @@ public class EmployeesController : ControllerBase
 		if (siteId != null)
 			query = query.Where(e => e.SiteId == siteId);
 
+		if (!string.IsNullOrWhiteSpace(language))
+		{
+			(List<string> codes, string? error) = LanguageLabels.Normalize([language]);
+			if (error is not null)
+				return BadRequest(new { message = error });
+			query = query.Where(e => e.Languages.Any(l => l.LanguageCode == codes[0]));
+		}
+
         var employees = await query
             .OrderBy(e => e.LastNameKey)
-            .ThenBy(e => e.FirstNameKey)
+            .ThenBy(e => e.DisplayFirstNameKey)
 			.ThenBy(e => e.Id)
             .Select(e => new EmployeeListItemResponse
             {
                 Id = e.Id,
                 FirstName = e.FirstName,
+				PreferredName = e.PreferredName,
                 LastName = e.LastName,
                 Email = e.Email,
 				SiteName = e.Site.Name,
                 JobTitle = e.JobTitle,
                 Departement = e.Departement,
-                PhoneNumber = e.PhoneNumber ?? string.Empty,
+				OfficeLocation = e.OfficeLocation,
+                WorkPhone = e.WorkPhone,
+				PhoneExtension = e.PhoneExtension,
+				SiteMainPhoneNumber = e.Site.MainPhoneNumber,
+				SiteCountryCode = e.Site.CountryCode,
                 PhotoUrl = e.PhotoFileName == null ? null : PhotoStorage.UrlFor(e.PhotoFileName),
+				HireDate = e.HireDate,
+				Languages = e.Languages.Select(l => l.LanguageCode).Order().ToList()
             })
             .ToListAsync();
 
@@ -59,7 +79,7 @@ public class EmployeesController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<EmployeeDetailResponse>> GetEmployeeById(int id)
     {
-        var employee = await _db.Employees.AsNoTracking().Include(e => e.Site).FirstOrDefaultAsync(e => e.Id == id);
+        var employee = await _db.Employees.AsNoTracking().Include(e => e.Site).Include(e => e.Languages).FirstOrDefaultAsync(e => e.Id == id);
 
         if (employee is null || !employee.IsActive)
             return NotFound();
@@ -68,17 +88,24 @@ public class EmployeesController : ControllerBase
         {
             Id = employee.Id,
             FirstName = employee.FirstName,
+			PreferredName = employee.PreferredName,
             LastName = employee.LastName,
             Email = employee.Email,
 			SiteName = employee.Site.Name,
             JobTitle = employee.JobTitle,
             Departement = employee.Departement,
-            PhoneNumber = employee.PhoneNumber ?? string.Empty,
+			OfficeLocation = employee.OfficeLocation,
+            WorkPhone = employee.WorkPhone,
+			PhoneExtension = employee.PhoneExtension,
+			SiteMainPhoneNumber = employee.Site.MainPhoneNumber,
+			SiteCountryCode = employee.Site.CountryCode,
             ManagerId = employee.ManagerId,
 			CanManage = await _scope.CanManageAsync(employee),
             PhotoUrl = employee.PhotoFileName == null
                 ? null
                 : PhotoStorage.UrlFor(employee.PhotoFileName),
+			HireDate = employee.HireDate,
+			Languages = employee.Languages.Select(l => l.LanguageCode).Order().ToList()
         };
 
         if (employee.ManagerId is not null)
@@ -87,7 +114,7 @@ public class EmployeesController : ControllerBase
 
             if (manager is not null)
             {
-                employeeDetails.ManagerFirstName = manager.FirstName;
+                employeeDetails.ManagerFirstName = manager.PreferredName ?? manager.FirstName;
                 employeeDetails.ManagerLastName = manager.LastName;
             }
         }
@@ -122,13 +149,14 @@ public class EmployeesController : ControllerBase
 
         var items = await query
             .OrderBy(e => e.LastNameKey)
-            .ThenBy(e => e.FirstNameKey)
+            .ThenBy(e => e.DisplayFirstNameKey)
             .ThenBy(e => e.Id)
             .Take(limit + 1)
             .Select(e => new EmployeeLookupItem
             {
                 Id = e.Id,
                 FirstName = e.FirstName,
+				PreferredName = e.PreferredName,
                 LastName = e.LastName,
                 JobTitle = e.JobTitle,
                 Departement = e.Departement,
@@ -140,6 +168,115 @@ public class EmployeesController : ControllerBase
 
         return Ok(new EmployeeLookupResponse { Items = items, HasMore = hasMore });
     }
+
+	[HttpGet("birthdays")]
+	public async Task<ActionResult<List<BirthdayResponse>>> GetBirthdays()
+	{
+		DateOnly today = await _clock.TodayForAsync(_scope.CallerEmployeeId);
+		DateOnly monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+		int siteId = await _scope.CallerSiteIdAsync();
+
+		var birthdays = await _db.EmployeePrivateInfos
+			.AsNoTracking()
+			.Include(e => e.Employee)
+			.Where(e => e.ShowBirthday && e.BirthMonth != null && e.BirthDay != null
+				&& e.Employee.IsActive && e.Employee.SiteId == siteId)
+			.ToListAsync();
+
+		var week = Enumerable.Range(0, 7).Select(i => monday.AddDays(i)).ToList();
+		
+		return birthdays
+			.Select(b => new
+			{
+				Info = b,
+				Date = week.FirstOrDefault(d => BirthdayRules.OccursOn(b.BirthMonth!.Value, b.BirthDay!.Value, d)),
+			})
+			.Where(x => x.Date != default)
+			.OrderBy(x => x.Date)
+			.ThenBy(x => x.Info.Employee.LastNameKey)
+			.ThenBy(x => x.Info.Employee.DisplayFirstNameKey)
+			.Select(x => new BirthdayResponse
+			{
+				EmployeeId = x.Info.EmployeeId,
+				FirstName = x.Info.Employee.PreferredName ?? x.Info.Employee.FirstName,
+				LastName = x.Info.Employee.LastName,
+				PhotoUrl = x.Info.Employee.PhotoFileName == null ? null : PhotoStorage.UrlFor(x.Info.Employee.PhotoFileName),
+				Date = x.Date,
+			})
+			.ToList();
+	}
+
+	[HttpGet("{id:int}/private")]
+	public async Task<ActionResult<PrivateInfoResponse>> GetPrivateInfos(int id)
+	{
+		var employee = await _db.Employees.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
+
+        if (employee is null)
+            return NotFound();
+
+		bool canSeeAll = employee.Id == _scope.CallerEmployeeId || await _scope.CanAdministerSiteAsync(employee.SiteId);
+		bool isDirectManager = employee.ManagerId == _scope.CallerEmployeeId;
+
+		if (!canSeeAll && (!employee.IsActive || !isDirectManager))
+			return NotFound();
+	
+		PrivateDetailsResponse? details = null;
+		if (canSeeAll)
+		{
+			details = await _db.EmployeePrivateInfos
+				.Where(p => p.EmployeeId == id)
+				.Select(p => new PrivateDetailsResponse
+				{
+					PersonalMobilePhone = p.PersonalMobilePhone,
+					PersonalEmail = p.PersonalEmail,
+					AddressLine1 = p.AddressLine1,
+					AddressLine2 = p.AddressLine2,
+					City = p.City,
+					Region = p.Region,
+					PostalCode = p.PostalCode,
+					Country = p.Country,
+					BirthMonth = p.BirthMonth,
+					BirthDay = p.BirthDay,
+					ShowBirthday = p.ShowBirthday
+				})
+				.FirstOrDefaultAsync()
+				?? new PrivateDetailsResponse();
+		}
+
+		var contacts = await _db.EmergencyContacts
+			.Where(c => c.EmployeeId == id)
+			.Select(c => new EmergencyContactResponse
+			{
+				Name = c.Name,
+				Relationship = c.Relationship,
+				PhoneNumber = c.PhoneNumber,
+				SortOrder = c.SortOrder
+			})
+			.OrderBy(c => c.SortOrder)
+			.ToListAsync();
+
+		return Ok(new PrivateInfoResponse { Details = details, EmergencyContacts = contacts });
+	}
+
+	[HttpPut("{id:int}/profile")]
+	public async Task<IActionResult> ModifyProfile(int id, [FromBody] UpdateProfileRequest request)
+	{
+		var employee = await _db.Employees.Include(e => e.Site).Include(e => e.Languages).FirstOrDefaultAsync(e => e.Id == id);
+
+		if (employee is null || !employee.IsActive)
+			return NotFound();
+
+		if (id != _scope.CallerEmployeeId && !await _scope.CanAdministerSiteAsync(employee.SiteId))
+			return NotFound();
+
+		var applyError = await _profile.ApplyAsync(employee, request);
+		if (applyError is not null)
+			return BadRequest(new { message = applyError });
+
+		await _db.SaveChangesAsync();
+
+		return NoContent();
+	}
 
     private async Task<HashSet<int>> GetTeamIdsAsync(int rootId)
     {

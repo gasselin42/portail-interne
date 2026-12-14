@@ -7,6 +7,7 @@ import { UpcomingWidget } from "../components/home/UpcomingWidget"
 import { PendingApprovalsWidget } from "../components/home/PendingApprovalsWidget"
 import { WeekWidget } from "../components/home/WeekWidget"
 import { NotificationsWidget } from "../components/home/NotificationsWidget"
+import { BirthdaysWidget } from "../components/home/BirthdaysWidget"
 
 export function HomePage() {
 	const { me } = useSession()
@@ -15,7 +16,7 @@ export function HomePage() {
 		<div className="mx-auto max-w-5xl px-6 py-10">
 			<PageHeader
 				eyebrow="Accueil"
-				title={`Bonjour, ${me?.firstName}`}
+				title={`Bonjour, ${me?.preferredName ?? me?.firstName}`}
 				description="Voici ton portail."
 				actions={
 					<>
@@ -33,6 +34,7 @@ export function HomePage() {
 				<WeekWidget />
 				<UpcomingWidget />
 				<NotificationsWidget />
+				<BirthdaysWidget />
 				{canApprove(me) && (
 					<PendingApprovalsWidget />
 				)}

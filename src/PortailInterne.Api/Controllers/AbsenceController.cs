@@ -267,7 +267,7 @@ public class AbsenceController : ControllerBase
 			await _notifier.NotifyMissedMeetingsAsync(employee.Id, nowUtc, MeetingTime.ToUtc(absence.Date, day.EndTime!.Value, zone), userId);
 
 			var time = now.Minute == 0 ? $"{now.Hour} h" : $"{now.Hour} h {now.Minute:00}";
-			await _notifier.NotifyManagersAsync(employee.Id, userId, NotificationType.AbsenceUnplanned, $"{employee.FirstName} {employee.LastName} a signalé un départ imprévu à {time}.");
+			await _notifier.NotifyManagersAsync(employee.Id, userId, NotificationType.AbsenceUnplanned, $"{employee.PreferredName ?? employee.FirstName} {employee.LastName} a signalé un départ imprévu à {time}.");
 		}
 
 		await _db.SaveChangesAsync();
@@ -421,7 +421,7 @@ public class AbsenceController : ControllerBase
 		ReturnConfirmed = status.ReturnConfirmed,
 		CreatedAt = absence.CreatedAt,
 		CreatedById = creator!.Id,
-		CreatedByFirstName = creator.FirstName,
+		CreatedByFirstName = creator.PreferredName ?? creator.FirstName,
 		CreatedByLastName = creator.LastName,
 		CanCancel = CanCancel(absence, isSelf, today, now),
 	};

@@ -47,7 +47,7 @@ export function SegmentedControl<T extends string | number>({ label, options, va
 		<div
 			role="group"
 			aria-label={label}
-			className="relative inline-flex rounded-lg border border-slate-200 bg-white p-0.5"
+			className="relative inline-flex rounded-lg border border-edge bg-white p-0.5"
 		>
 			<span
 				ref={pillRef}

@@ -35,6 +35,73 @@ public static class MeetingTexts
 		if (coversEnd) return $"la fin de « {title} »";
 		return $"une partie de « {title} »";
 	}
+
+	public static string DescribeChanges(string actor, string subject, string? newTitle, string? newTime, bool locationChanged, string? newLocation)
+	{
+		var parts = new List<string>();
+
+		if (newTitle is not null)
+			parts.Add($"a renommé {subject} en « {newTitle} »");
+
+		if (newTime is not null)
+			parts.Add(parts.Count == 0 ? $"a modifié l'horaire de {subject} : {newTime}" : $"modifié son horaire : {newTime}");
+
+		if (locationChanged)
+		{
+			var first = parts.Count == 0;
+			parts.Add(newLocation is null
+				? (first ? $"a retiré le lieu de {subject}" : "retiré son lieu")
+				: (first ? $"a changé le lieu de {subject} : {newLocation}" : $"changé son lieu : {newLocation}"));
+		}
+
+		var joined = parts.Count == 1
+			? parts[0]
+			: string.Join(", ", parts.Take(parts.Count - 1)) + " et " + parts[^1];
+
+		return $"{actor} {joined}.";
+	}
+}
+
+public static class SeriesTexts
+{
+	/// <summary>
+	/// La règle d'une série en français, dans le fuseau de la personne : « chaque lundi à 10 h »,
+	/// « toutes les 2 semaines le lundi et le jeudi à 16 h », « chaque mois le 31 à 10 h ».
+	/// Si le fuseau fait changer de date, les jours sont décalés d'autant.
+	/// </summary>
+	public static string Describe(MeetingSeries series, TimeZoneInfo zone)
+	{
+		var fr = new CultureInfo("fr-CA");
+		var seriesZone = TimeZoneInfo.FindSystemTimeZoneById(series.TimeZoneId);
+		var local = TimeZoneInfo.ConvertTimeFromUtc(RecurrenceExpander.ToUtc(series.FirstStartLocal, seriesZone), zone);
+		var shift = (local.Date - series.FirstStartLocal.Date).Days; // −1, 0 ou +1
+
+		var time = local.Minute == 0 ? $"{local.Hour} h" : $"{local.Hour} h {local.Minute:00}";
+		var n = series.Interval;
+
+		var rule = series.Frequency switch
+		{
+			RecurrenceFrequency.Daily => n == 1 ? "chaque jour" : $"tous les {n} jours",
+			RecurrenceFrequency.Weekly => (n == 1 ? "chaque semaine" : $"toutes les {n} semaines") + " " + WeekDaysText(series.DaysOfWeek!.Value, shift, fr),
+			RecurrenceFrequency.Monthly => (n == 1 ? "chaque mois" : $"tous les {n} mois") + $" le {(local.Day == 1 ? "1er" : local.Day)}",
+			_ => "",
+		};
+
+		return $"{rule} à {time}";
+	}
+
+	/// <summary>« le lundi », « le lundi et le jeudi », « le lundi, le mercredi et le vendredi » (jours décalés de shift).</summary>
+	private static string WeekDaysText(WeekDays days, int shift, CultureInfo fr)
+	{
+		var names = Enumerable.Range(0, 7)
+			.Where(i => days.HasFlag((WeekDays)(1 << i)))
+			.Select(i => (i + shift + 7) % 7) // 0 = lundi, décalé selon le fuseau
+			.Order()
+			.Select(i => "le " + fr.DateTimeFormat.GetDayName((DayOfWeek)((i + 1) % 7)))  // DayOfWeek : dimanche = 0
+			.ToList();
+
+		return names.Count == 1 ? names[0] : string.Join(", ", names[..^1]) + " et " + names[^1];
+	}
 }
 
 public static class MeetingTime
@@ -102,11 +169,33 @@ public static class MeetingMapping
 			Description = meeting.Description,
 			StartAt = meeting.StartAt,
 			EndAt = meeting.EndAt,
+			Location = meeting.Location,
 			OrganizerId = meeting.OrganizerId,
 			IsTeamMeeting = meeting.IsTeamMeeting,
 			IsFlexible = meeting.IsFlexible,
 			Color = color ?? MeetingColors.Default,
 			MyResponse = response
+		};
+	}
+
+	public static MeetingResponse FromOccurrence(ParticipantOccurrence o)
+	{
+		return new MeetingResponse
+		{
+			Id = 0,
+			SeriesId = o.Series.Id,
+			Kind = o.Series.Kind,
+			Title = o.Occurrence.Title,
+			Description = o.Occurrence.Description,
+			Location = o.Occurrence.Location,
+			StartAt = o.Occurrence.StartAt,
+			EndAt = o.Occurrence.EndAt,
+			OriginalStartLocal = o.Occurrence.OriginalStartLocal,
+			OrganizerId = o.Series.OrganizerId,
+			IsTeamMeeting = o.Series.IsTeamMeeting,
+			IsFlexible = o.Series.IsFlexible,
+			Color = o.Color ?? MeetingColors.Default,
+			MyResponse = o.Response	
 		};
 	}
 }

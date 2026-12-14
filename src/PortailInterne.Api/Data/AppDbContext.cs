@@ -19,7 +19,13 @@ public class AppDbContext : DbContext
 	public DbSet<EmployeePreferences> EmployeePreferences => Set<EmployeePreferences>();
 	public DbSet<Meeting> Meetings => Set<Meeting>();
 	public DbSet<MeetingParticipant> MeetingParticipants => Set<MeetingParticipant>();
+	public DbSet<MeetingSeries> MeetingSeries => Set<MeetingSeries>();
+	public DbSet<MeetingSeriesParticipant> MeetingSeriesParticipants => Set<MeetingSeriesParticipant>();
+	public DbSet<MeetingOccurrenceException> MeetingOccurrenceExceptions => Set<MeetingOccurrenceException>();
 	public DbSet<Notification> Notifications => Set<Notification>();
+	public DbSet<EmployeePrivateInfo> EmployeePrivateInfos => Set<EmployeePrivateInfo>();
+	public DbSet<EmergencyContact> EmergencyContacts => Set<EmergencyContact>();
+	public DbSet<EmployeeLanguage> EmployeeLanguages => Set<EmployeeLanguage>();
 
 	public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
 	{
@@ -43,13 +49,16 @@ public class AppDbContext : DbContext
             entity.HasIndex(e => e.Email).IsUnique();
 
             entity.Property(e => e.FirstName).HasMaxLength(100);
+            entity.Property(e => e.PreferredName).HasMaxLength(100);
             entity.Property(e => e.LastName).HasMaxLength(100);
-			entity.HasIndex(e => new { e.LastNameKey, e.FirstNameKey });
+			entity.HasIndex(e => new { e.LastNameKey, e.DisplayFirstNameKey });
             entity.Property(e => e.Email).HasMaxLength(256);
             entity.Property(e => e.JobTitle).HasMaxLength(150);
-            entity.Property(e => e.PhoneNumber).HasMaxLength(30);
+            entity.Property(e => e.WorkPhone).HasMaxLength(20);
+            entity.Property(e => e.PhoneExtension).HasMaxLength(6);
 			entity.Property(e => e.AnnualLeaveDays).HasDefaultValue(20);
 			entity.Property(e => e.SiteId).HasDefaultValue(1);
+			entity.Property(e => e.OfficeLocation).HasMaxLength(100);
 
             // Relation 1-1 : un employé a 0 ou 1 compte
             entity.HasOne(e => e.UserAccount) // <Employee> a un UserAccount
@@ -149,10 +158,61 @@ public class AppDbContext : DbContext
 				.OnDelete(DeleteBehavior.Cascade);
 		});
 
+		// --- EmployeePrivateInfo ---
+		modelBuilder.Entity<EmployeePrivateInfo>(entity =>
+		{
+			entity.HasKey(p => p.EmployeeId);
+			
+			entity.HasOne(p => p.Employee)
+				.WithOne()
+				.HasForeignKey<EmployeePrivateInfo>(p => p.EmployeeId)
+				.OnDelete(DeleteBehavior.Cascade);
+
+			entity.Property((i) => i.PersonalEmail).HasMaxLength(254);
+			entity.Property((i) => i.PersonalMobilePhone).HasMaxLength(20);
+			entity.Property((i) => i.AddressLine1).HasMaxLength(100);
+			entity.Property((i) => i.AddressLine2).HasMaxLength(100);
+			entity.Property((i) => i.City).HasMaxLength(100);
+			entity.Property((i) => i.Region).HasMaxLength(100);
+			entity.Property((i) => i.Country).HasMaxLength(2);
+			entity.Property((i) => i.PostalCode).HasMaxLength(10);
+		});
+
+		// --- EmergencyContact ---
+		modelBuilder.Entity<EmergencyContact>(entity =>
+		{
+			entity.HasIndex(c => new { c.EmployeeId, c.SortOrder }).IsUnique();
+
+			entity.HasOne(c => c.Employee)
+				.WithMany()
+				.HasForeignKey(c => c.EmployeeId)
+				.OnDelete(DeleteBehavior.Cascade);
+
+			entity.ToTable(t => t.HasCheckConstraint("CK_EmergencyContact_SortOrder", "SortOrder IN (1, 2)"));
+
+			entity.Property((c) => c.Name).HasMaxLength(100);
+			entity.Property((c) => c.Relationship).HasMaxLength(50);
+			entity.Property((c) => c.PhoneNumber).HasMaxLength(20);
+		});
+
+		// --- EmployeeLanguage ---
+		modelBuilder.Entity<EmployeeLanguage>(entity =>
+		{
+			entity.HasKey(l => new { l.EmployeeId, l.LanguageCode });
+			entity.Property((l) => l.LanguageCode).HasMaxLength(2);
+
+			entity.HasOne(l => l.Employee)
+                .WithMany(e => e.Languages)
+                .HasForeignKey(l => l.EmployeeId)
+                .OnDelete(DeleteBehavior.Cascade);
+		});
+
 		// --- Site ---
 		modelBuilder.Entity<Site>(entity =>
 		{
-			entity.HasData(new Site { Id = 1, Name = "Montréal", TimeZoneId = "America/Toronto" });
+			entity.Property((s) => s.CountryCode).HasMaxLength(2);
+			entity.Property((s) => s.MainPhoneNumber).HasMaxLength(20);
+			entity.HasData(new Site { Id = 1, Name = "Montréal", TimeZoneId = "America/Toronto", CountryCode = "CA" });
 		});
 
 		// --- WorkSchedule ---
@@ -219,6 +279,7 @@ public class AppDbContext : DbContext
 		{
 			entity.Property(m => m.Title).HasMaxLength(200);
 			entity.Property(m => m.Description).HasMaxLength(2000);
+			entity.Property(m => m.Location).HasMaxLength(500);
 			entity.HasIndex(m => new { m.StartAt, m.EndAt });
 
 			entity.HasOne(m => m.Organizer)
@@ -246,6 +307,57 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
 		});
 
+		// --- MeetingSeries ---
+		modelBuilder.Entity<MeetingSeries>(entity =>
+		{
+			entity.Property(s => s.Title).HasMaxLength(200);
+			entity.Property(s => s.Description).HasMaxLength(2000);
+			entity.Property(s => s.Location).HasMaxLength(500);
+			entity.Property(s => s.TimeZoneId).HasMaxLength(100);
+
+			entity.HasOne(s => s.Organizer)
+                .WithMany()
+                .HasForeignKey(s => s.OrganizerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+			entity.Property(s => s.FirstStartLocal).HasConversion((ValueConverter?)null);
+		});
+
+		// --- MeetingSeriesParticipant ---
+		modelBuilder.Entity<MeetingSeriesParticipant>(entity =>
+		{
+			entity.Property(p => p.Color).HasMaxLength(20);
+			entity.HasIndex(p => p.EmployeeId );
+
+			entity.HasKey(p => new { p.SeriesId, p.EmployeeId });
+
+			entity.HasOne(p => p.Series)
+				.WithMany(m => m.Participants)
+				.HasForeignKey(p => p.SeriesId)
+				.OnDelete(DeleteBehavior.Cascade);
+			
+			entity.HasOne(p => p.Employee)
+                .WithMany()
+                .HasForeignKey(p => p.EmployeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+		});
+
+		// --- MeetingOccurrenceException ---
+		modelBuilder.Entity<MeetingOccurrenceException>(entity =>
+		{
+			entity.Property(e => e.Title).HasMaxLength(200);
+			entity.Property(e => e.Description).HasMaxLength(2000);
+			entity.Property(e => e.Location).HasMaxLength(500);
+			entity.HasIndex(e => new { e.SeriesId, e.OriginalStartLocal }).IsUnique();
+
+			entity.HasOne(e => e.Series)
+                .WithMany(s => s.Exceptions)
+                .HasForeignKey(e => e.SeriesId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+			entity.Property(e => e.OriginalStartLocal).HasConversion((ValueConverter?)null);
+		});
+
 		// --- Notifications ---
 		modelBuilder.Entity<Notification>(entity =>
 		{
@@ -271,6 +383,8 @@ public class AppDbContext : DbContext
 			var employee = entry.Entity;
 
 			employee.FirstNameKey = TextKey.From(employee.FirstName);
+			var preferredKey = TextKey.From(employee.PreferredName);
+			employee.DisplayFirstNameKey = preferredKey == "" ? employee.FirstNameKey : preferredKey;
 			employee.LastNameKey = TextKey.From(employee.LastName);
 			employee.JobTitleKey = TextKey.From(employee.JobTitle);
 		}

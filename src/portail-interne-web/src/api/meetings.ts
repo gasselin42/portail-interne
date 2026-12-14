@@ -1,4 +1,5 @@
 import { apiFetch, readApiError } from "./client"
+import type { RecurrenceFrequencyId } from "./meetingSeries"
 
 export const MeetingKind = {
 	Meeting: 0,
@@ -30,11 +31,14 @@ export type OutsideHoursReasonId = (typeof OutsideHoursReason)[keyof typeof Outs
 
 export type MeetingResponse = {
 	id: number
+	seriesId: number | null
 	kind: MeetingKindId
 	title: string
 	description: string | null
 	startAt: string
 	endAt: string
+	originalStartLocal: string | null
+	location: string | null
 	organizerId: number
 	isTeamMeeting: boolean
 	isFlexible: boolean
@@ -54,6 +58,7 @@ export type MeetingFormRequest = {
 	description: string | null
 	startAt: string
 	endAt: string
+	location: string | null
 	isFlexible: boolean
 	participantIds: number[]
 	confirmConflicts: boolean
@@ -91,6 +96,37 @@ export type MeetingPerson = {
 	firstName: string
 	lastName: string
 	response: ParticipantResponseId
+}
+
+export type FindSlotsRequest = {
+	participantIds: number[]
+	durationMinutes: number
+	kind: MeetingKindId | null
+	recurrence: RecurrenceRequest | null
+}
+
+export type FindSlotsResponse = {
+	slots: SlotProposal[]
+	message: string | null
+	blocker: BlockerResponse | null
+}
+
+export type RecurrenceRequest = {
+	frequency: RecurrenceFrequencyId | null
+	interval: number
+	daysOfWeek: number | null
+}
+
+export type BlockerResponse = {
+	employeeId: number
+	firstName: string
+	lastName: string
+	daysWithout: number
+}
+
+export type SlotProposal = {
+	startAt: string
+	endAt: string
 }
 
 export type CreateMeetingResult =
@@ -166,4 +202,21 @@ export async function respondToMeeting(id: number, response: ParticipantResponse
 	if (!res.ok) {
 		throw new Error(await readApiError(res, "Impossible d'enregistrer ta réponse"))
 	}
+}
+
+export async function findSlots(request: FindSlotsRequest): Promise<FindSlotsResponse> {
+	const res = await apiFetch("/api/meetings/find-slots", {
+		method: "POST",
+		body: JSON.stringify(request)
+	})
+
+	if (!res.ok) {
+		throw new Error(await readApiError(res, "Impossible de trouver un créneau"))
+	}
+
+	return (await res.json()) as FindSlotsResponse
+}
+
+export function meetingKey(meeting: MeetingResponse): string {
+	return `${meeting.seriesId !== null ? "s" + meeting.seriesId : "m" + meeting.id}-${meeting.originalStartLocal ?? meeting.startAt}`
 }

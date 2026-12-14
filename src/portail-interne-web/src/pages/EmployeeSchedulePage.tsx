@@ -12,6 +12,7 @@ import { inputClass, labelClass } from "../ui/fields"
 import { dangerButton, primaryButton } from "../ui/buttons"
 import { ConfirmDialog } from "../components/dialogs/ConfirmDialog"
 import { ScheduleHistory } from "../components/schedule/ScheduleHistory"
+import { displayName } from "../utils/names"
 
 export function EmployeeSchedulePage() {
 	const [success, setSuccess] = useState<string | null>(null) 
@@ -54,7 +55,7 @@ export function EmployeeSchedulePage() {
 				</div>
 			) : (
 				<div className="mt-6">
-					<PageHeader eyebrow="Horaire" title={`${employee.firstName} ${employee.lastName}`} />
+					<PageHeader eyebrow="Horaire" title={displayName(employee)} />
 					<ScheduleForm employeeId={employee.id} schedules={data!.schedules} onSaved={(message) => { setSuccess(message); retry() }} />
 					<div className="mt-10">
 						<ScheduleHistory schedules={data!.schedules} excludeId={data!.schedules.find((s) => s.isEditable)?.id ?? null} />

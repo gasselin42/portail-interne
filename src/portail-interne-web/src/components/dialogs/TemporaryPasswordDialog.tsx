@@ -9,6 +9,7 @@ type Props = {
 	title?: string
 	onClose: () => void
 	onAfterClose?: () => void
+	closeLabel?: string
 }
 
 export function TemporaryPasswordDialog({
@@ -17,7 +18,8 @@ export function TemporaryPasswordDialog({
 	employeeName,
 	title = "Mot de passe réinitialisé",
 	onClose,
-	onAfterClose
+	onAfterClose,
+	closeLabel = "Terminé"
 }: Props) {
 	const [copied, setCopied] = useState(false)
 	const [copyFailed, setCopyFailed] = useState(false)
@@ -47,7 +49,7 @@ export function TemporaryPasswordDialog({
 			title={title}
 			description={`Transmets ce mot de passe temporaire à ${employeeName}. Copie-le maintenant : il ne sera plus affiché.`}
 		>
-			<p className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-center font-mono text-lg tracking-wide text-slate-900 select-all">
+			<p className="mt-4 rounded-lg border border-edge bg-slate-50 px-4 py-3 text-center font-mono text-lg tracking-wide text-slate-900 select-all">
 				{password}
 			</p>
 			{copyFailed && (
@@ -57,7 +59,7 @@ export function TemporaryPasswordDialog({
 			)}
 			<div className="mt-6 flex justify-end gap-3">
 				<button type="button" onClick={onClose} className={secondaryButton}>
-					Terminé
+					{closeLabel}
 				</button>
 				<button type="button" onClick={handleCopy} data-autofocus className={primaryButton}>
 					<span className="grid">

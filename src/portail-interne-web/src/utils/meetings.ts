@@ -1,5 +1,13 @@
-import type { MeetingResponse } from "../api/meetings"
+import { OutsideHoursReason, type MeetingResponse, type OutsideHoursReasonId } from "../api/meetings"
 import { addDays, formatTime, nowTime, todayIso, utcToZoned } from "./date"
+
+/** Pourquoi un créneau tombe hors de l'horaire de quelqu'un, en mots simples. */
+export const REASON_LABELS: Record<OutsideHoursReasonId, string> = {
+	[OutsideHoursReason.NotWorking]: "jour non travaillé",
+	[OutsideHoursReason.Holiday]: "jour férié",
+	[OutsideHoursReason.OutsideHours]: "hors des heures de travail",
+	[OutsideHoursReason.Absence]: "absence prévue",
+}
 
 export function minutesToTime(minutes: number): string {
 	return Math.floor(minutes / 60).toString().padStart(2, "0") + ":" + (minutes % 60).toString().padStart(2, "0")
@@ -61,9 +69,19 @@ export function meetingSlice(meeting: MeetingResponse, date: string): { from: nu
 	return startAt === endAt ? null : { from: startAt, to: endAt }
 }
 
-export function meetingTimes(meeting: MeetingResponse): { date: string, start: number, end: number } {
-	const start = utcToZoned(meeting.startAt)
-	const end = utcToZoned(meeting.endAt)
+export function meetingTimes({ startAt, endAt }: { startAt: string, endAt: string }): { date: string, start: number, end: number } {
+	const start = utcToZoned(startAt)
+	const end = utcToZoned(endAt)
 	const endMinutes = end.date !== start.date ? 1440 : end.minutes
 	return { date: start.date, start: start.minutes, end: endMinutes }
+}
+
+// Un numéro (« 1000 », « 25B », « 310, »), jusqu'à 3 mots (le nom de rue en anglais), puis un type de rue.
+const STREET_NUMBER = /\b\d+[a-z]?,?\s+(?:[\p{L}'.-]+\s+){0,3}(rue|avenue|av\.?|boulevard|boul\.?|blvd|bd|chemin|ch\.|place|pl\.|route|rte|rang|côte|allée|impasse|quai|street|st\.?|road|rd\.?|drive|dr\.?|lane|way)(?=[\s,.]|$)/iu
+
+// Un code postal canadien (« H3B 2X4 », « H3B2X4 ») ou à 5 chiffres (France, États-Unis).
+const POSTAL_CODE = /\b[a-z]\d[a-z]\s?\d[a-z]\d\b|\b\d{5}\b/i
+
+export function looksLikeAddress(location: string): boolean {
+	return (STREET_NUMBER.test(location) || POSTAL_CODE.test(location))
 }

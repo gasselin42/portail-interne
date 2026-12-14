@@ -91,7 +91,7 @@ Les rôles Manager / Agent IT seront introduits aux phases concernées.
 - Recherche (nom, équipe, poste) ; filtre par langue parlée.
 - L’annuaire montre **tous les sites** ; un filtre par site permet de n’afficher qu’un site (gardé dans l’URL).
 - Fiche employé (détails de contact, manager optionnel).
-- Coordonnées **professionnelles** publiques (numéro du site + poste, cellulaire pro, prénom d’usage, langues parlées, local, date d’embauche) et **personnelles** privées (cellulaire, email perso, adresse, anniversaire, contacts d’urgence), saisies par l’employé dans « Mon profil » (R28).
+- Coordonnées **professionnelles** publiques (numéro du site + poste, téléphone pro, prénom d’usage, langues parlées, local, date d’embauche) et **personnelles** privées (cellulaire, email perso, adresse, anniversaire, contacts d’urgence), saisies par l’employé dans « Mon profil » (R28).
 - Lien naturel avec congés, meetings, tickets IT (qui est qui).
 
 ### 5.2 Congés et absences
@@ -256,6 +256,27 @@ Phase 5 : **temps réel** (SignalR) — la cloche se met à jour sans recharger 
 
 ---
 
+### Phase 2.6 — Calendriers de fériés partagés
+
+**Objectif :** des dizaines de sites dans la même région = une seule liste de fériés, saisie une seule fois, valable toutes les années.
+
+À faire **après la phase 3.5** (numérotée 2.6 parce qu’elle prolonge les sites et les fériés de la phase 2.5).
+
+**Inclus :**
+- **Calendriers de fériés** partagés (« Québec », « France »…), gérés par l’Admin global ; chaque site pointe vers un calendrier
+- Fériés définis par des **règles** : date fixe, n-ième jour de la semaine du mois, par rapport à Pâques, jour de la semaine avant une date, date unique ; report si la date tombe une fin de semaine
+- Exceptions par site : règle ignorée, règle propre au site
+- Le passé ne bouge jamais : une règle modifiée ou un calendrier changé ne s’applique qu’à partir d’aujourd’hui (R29)
+
+**Exclu :** import automatique depuis un service externe
+
+**Critères de done :**
+- [ ] Deux sites rattachés au même calendrier ont les mêmes fériés, saisis une seule fois
+- [ ] Vendredi saint et Fête du Travail tombent à la bonne date chaque année sans rien saisir
+- [ ] Une règle modifiée ne change ni les fériés passés ni les congés déjà pris
+
+---
+
 ### Phase 3 — Meetings (solo / groupe) + conflits
 
 **Objectif :** planifier des réunions avec règles de conflit et de congé.
@@ -273,13 +294,13 @@ Phase 5 : **temps réel** (SignalR) — la cloche se met à jour sans recharger 
 **Exclu :** meetings récurrents (phase 3.5), réservation salle/équipement obligatoire, tickets IT
 
 **Critères de done :**
-- [ ] Bloc personnel OK (ferme et souple, couleur choisie)
-- [ ] Meeting groupe OK
-- [ ] Meeting d’équipe sur un bloc souple : aucun conflit, bloc pâli, propriétaire notifié
-- [ ] Blocage si participant en congé
-- [ ] Conflit → notification(s)
-- [ ] Calendrier à jour pour tous les participants
-- [ ] Un employé voit le libre / occupé d’un collègue, jamais le titre de ses événements
+- [x] Bloc personnel OK (ferme et souple, couleur choisie)
+- [x] Meeting groupe OK
+- [x] Meeting d’équipe sur un bloc souple : aucun conflit, bloc pâli, propriétaire notifié
+- [x] Blocage si participant en congé
+- [x] Conflit → notification(s)
+- [x] Calendrier à jour pour tous les participants
+- [x] Un employé voit le libre / occupé d’un collègue, jamais le titre de ses événements
 
 ---
 
@@ -288,7 +309,7 @@ Phase 5 : **temps réel** (SignalR) — la cloche se met à jour sans recharger 
 **Objectif :** séparer ce que tout le monde peut voir de ce qui reste privé, avant que des visiteurs voient l’annuaire dans la démo publique.
 
 **Inclus :**
-- Numéro principal du site + poste de l’employé ; cellulaire professionnel optionnel (les numéros existants y sont migrés)
+- Numéro principal du site + poste de l’employé ; téléphone professionnel optionnel (cellulaire ou ligne directe) (les numéros existants y sont migrés)
 - Cellulaire et email personnels, adresse domiciliaire, 0 à 2 contacts d’urgence, dans des tables à part (R28)
 - Prénom d’usage, langues parlées (filtre de l’annuaire), local, date d’embauche (ancienneté sur la fiche)
 - Anniversaire privé par défaut ; widget « Anniversaires de la semaine » à l’accueil pour ceux qui l’affichent
@@ -297,11 +318,11 @@ Phase 5 : **temps réel** (SignalR) — la cloche se met à jour sans recharger 
 **Exclu :** infos de paie, pièces d’identité, informations médicales
 
 **Critères de done :**
-- [ ] L’annuaire affiche « 514 555-1234, poste 2045 » et jamais une coordonnée personnelle
-- [ ] Un employé modifie son contact d’urgence dans Mon profil
-- [ ] Son manager voit le contact d’urgence, pas son cellulaire personnel ; un collègue ne voit ni l’un ni l’autre
-- [ ] « Alex » s’affiche partout pour Alexandra ; chercher « Alexandra » ou « Alex » la trouve
-- [ ] Filtrer l’annuaire sur « anglais » ne montre que les employés qui le parlent
+- [x] L’annuaire affiche « 514 555-1234, poste 2045 » et jamais une coordonnée personnelle
+- [x] Un employé modifie son contact d’urgence dans Mon profil
+- [x] Son manager voit le contact d’urgence, pas son cellulaire personnel ; un collègue ne voit ni l’un ni l’autre
+- [x] « Alex » s’affiche partout pour Alexandra ; chercher « Alexandra » ou « Alex » la trouve
+- [x] Filtrer l’annuaire sur « anglais » ne montre que les employés qui le parlent
 
 ---
 
@@ -320,12 +341,12 @@ Phase 5 : **temps réel** (SignalR) — la cloche se met à jour sans recharger 
 **Exclu :** invitations externes (iCal / email), salles récurrentes (phase 4)
 
 **Critères de done :**
-- [ ] Réunion chaque lundi à 10h visible toutes les semaines, sans saisie répétée
-- [ ] Une occurrence déplacée ou annulée n’affecte pas les autres
-- [ ] « Cette occurrence et les suivantes » coupe la série proprement
-- [ ] Une occurrence en conflit avec un congé approuvé est signalée
-- [ ] 10h reste 10h avant et après le passage à l’heure normale
-- [ ] « Trouver un créneau » propose 3 moments où tout le monde est libre, fuseaux compris
+- [x] Réunion chaque lundi à 10h visible toutes les semaines, sans saisie répétée
+- [x] Une occurrence déplacée ou annulée n’affecte pas les autres
+- [x] « Cette occurrence et les suivantes » coupe la série proprement
+- [x] Une occurrence en conflit avec un congé approuvé est signalée
+- [x] 10h reste 10h avant et après le passage à l’heure normale
+- [x] « Trouver un créneau » propose 3 moments où tout le monde est libre, fuseaux compris
 
 ---
 
@@ -372,6 +393,25 @@ Phase 5 : **temps réel** (SignalR) — la cloche se met à jour sans recharger 
 
 ---
 
+### Jalon — Démo publique
+
+**Objectif :** une personne qui découvre le projet (ex. recruteur) le teste en ligne en 30 secondes, sans rien installer.
+
+Après la phase 5 : la démo montre congés, meetings, ressources et portail IT. Prérequis : phase 3.1 (aucune coordonnée personnelle visible dans l’annuaire). Mise à jour à chaque phase suivante.
+
+**Inclus :**
+- Hébergement en ligne (HTTPS) de l’API et de React
+- Mode démo (configuration) : bandeau « Démo », boutons « Se connecter comme Employé / Manager / Admin » sur la page de connexion
+- Données de démo générées **par rapport à aujourd’hui** (le calendrier n’est jamais vide), remises à zéro chaque nuit
+- Actions bloquées en démo : mot de passe, rôle et désactivation des comptes de démo
+
+**Critères de done :**
+- [ ] Lien public → connecté en un clic avec chaque rôle
+- [ ] Le calendrier de la semaine courante contient des congés et des meetings
+- [ ] Le lendemain, les modifications d’un visiteur ont disparu
+
+---
+
 ### Phase 6 — Continuité
 
 **Objectif :** le portail continue de fonctionner quand quelqu’un s’absente ou quitte l’entreprise.
@@ -389,25 +429,6 @@ Phase 5 : **temps réel** (SignalR) — la cloche se met à jour sans recharger 
 
 ---
 
-### Jalon — Démo publique
-
-**Objectif :** une personne qui découvre le projet (ex. recruteur) le teste en ligne en 30 secondes, sans rien installer.
-
-Après la phase 3.1 (aucune coordonnée personnelle visible dans l’annuaire) ; les meetings de la phase 3 rendent la démo parlante. Mise à jour à chaque phase.
-
-**Inclus :**
-- Hébergement en ligne (HTTPS) de l’API et de React
-- Mode démo (configuration) : bandeau « Démo », boutons « Se connecter comme Employé / Manager / Admin » sur la page de connexion
-- Données de démo générées **par rapport à aujourd’hui** (le calendrier n’est jamais vide), remises à zéro chaque nuit
-- Actions bloquées en démo : mot de passe, rôle et désactivation des comptes de démo
-
-**Critères de done :**
-- [ ] Lien public → connecté en un clic avec chaque rôle
-- [ ] Le calendrier de la semaine courante contient des congés et des meetings
-- [ ] Le lendemain, les modifications d’un visiteur ont disparu
-
----
-
 ### Plus tard (idées, non prioritaires)
 
 - Emails / webhooks
@@ -420,6 +441,7 @@ Après la phase 3.1 (aucune coordonnée personnelle visible dans l’annuaire) ;
 - Temps supplémentaire constaté (déclaration + approbation), banque d’heures
 - Export des jours sans solde pour la paie
 - Quarts de nuit (horaire passant minuit) et plusieurs blocs par jour
+- **Bientôt** — Fiche d’employé centrale pour l’Admin : enrichir `FicheEmployePage` (`/employees/:id`) avec le compte (rôle, actif, mot de passe), l’horaire et les congés ; y mener depuis l’annuaire, la gestion des comptes et la création. Côté API, il manque seulement la lecture des congés et du solde d’un autre employé (Admin de son site, R23)
 
 ---
 
@@ -439,25 +461,32 @@ Après la phase 3.1 (aucune coordonnée personnelle visible dans l’annuaire) ;
 - **Site** : Id, Name, TimeZoneId (IANA) — `Employee.SiteId` obligatoire
 - **WorkSchedule** : Id, EmployeeId, EffectiveFrom, CreatedById, CreatedAt
 - **WorkScheduleDay** : WorkScheduleId, DayOfWeek, StartTime, EndTime, BreakMinutes
-- **Holiday** : Id, SiteId, Date, Name
+- **Holiday** : Id, SiteId, Date, Name (remplacé en phase 2.6)
 - **ScheduleAdjustment** : Id, EmployeeId, Date, StartTime?, EndTime?, BreakMinutes, Reason?, Status, CreatedById, ReviewedById?, ReviewedAt?, CreatedAt
 - **Absence** : Id, EmployeeId, Date, PlannedStart?, PlannedEnd?, StartedAt?, EndedAt?, ReturnConfirmed, Reason?, Status, CreatedById, ReviewedById?, ReviewedAt?, CreatedAt
+
+### Phase 2.6
+- **HolidayCalendar** : Id, Name
+- **HolidayRule** : Id, CalendarId? / SiteId? (l’un ou l’autre), Name, Kind (DateFixe / NiemeJourDuMois / RelatifPaques / JourAvantDate / DateUnique), paramètres, report (samedi, dimanche), ValidFrom, ValidTo?
+- **SiteHolidayCalendar** : SiteId, CalendarId, EffectiveFrom
+- **SiteIgnoredHolidayRule** : SiteId, HolidayRuleId
 
 ### Phase 3
 - **CalendarEvent / Meeting** : Id, Title, Description?, StartAt, EndAt, OrganizerId, IsTeamMeeting, IsFlexible (bloc personnel seulement), CreatedAt
 - **MeetingParticipant** : MeetingId, EmployeeId, Response (EnAttente / Accepte / Decline ; l’organisateur accepte d’office), Color? (choisie par chaque personne, organisateur compris)
 
 ### Phase 3.1
-- `Site.MainPhoneNumber?`, `Site.CountryCode` (ISO 3166) ; numéros enregistrés en E.164 ; `Employee.PhoneExtension?` ; `Employee.PhoneNumber` renommé `WorkMobilePhone?` (données conservées)
+- `Site.MainPhoneNumber?`, `Site.CountryCode` (ISO 3166) ; numéros enregistrés en E.164 ; `Employee.PhoneExtension?` ; `Employee.PhoneNumber` renommé `WorkPhone?` (données conservées)
 - `Employee.PreferredName?` (+ clé de recherche), `Employee.OfficeLocation?`, `Employee.HireDate` (DateOnly)
 - **EmployeeLanguage** : EmployeeId, LanguageCode (ISO 639-1, liste fixe) — clé composée
 - **EmployeePrivateInfo** : EmployeeId (clé), PersonalMobilePhone?, PersonalEmail?, AddressLine1?, AddressLine2?, City?, Region?, PostalCode?, Country?, BirthMonth?, BirthDay?, ShowBirthday, UpdatedAt
 - **EmergencyContact** : Id, EmployeeId, Name, Relationship, PhoneNumber, SortOrder (1 ou 2)
 
 ### Phase 3.5
-- **MeetingSeries** : Id, OrganizerId, Title, Description?, IsTeamMeeting, TimeZoneId, FirstStartLocal, DurationMinutes, Frequency (Daily/Weekly/Monthly), Interval, DaysOfWeek?, Until? / Count?, CreatedAt
-- **MeetingSeriesParticipant** : SeriesId, EmployeeId
-- **MeetingOccurrenceException** : SeriesId, OriginalStartLocal, IsCancelled, StartAt?, EndAt?, Title? (occurrence déplacée ou modifiée)
+- **MeetingSeries** : Id, Kind (Meeting/PersonalBlock), OrganizerId, Title, Description?, Location?, IsTeamMeeting, IsFlexible, TimeZoneId, FirstStartLocal, DurationMinutes, Frequency (Daily/Weekly/Monthly), Interval, DaysOfWeek?, Until? / Count?, CreatedAt
+- **MeetingSeriesParticipant** : SeriesId, EmployeeId, Response, Color?
+- **MeetingOccurrenceException** : SeriesId, OriginalStartLocal, IsCancelled, StartAt?, EndAt?, Title?, Description?, Location? (occurrence déplacée ou modifiée ; null = comme la série, "" = retiré pour cette occurrence)
+- `Meeting.Location?` (texte ou lien http(s), 500 caractères)
 
 ### Phase 4
 - **Room** : Id, Name, Capacity?, IsActive
@@ -518,6 +547,10 @@ Les écrans sont côté **React**. L’API expose les routes `/api/...` correspo
 10d. (Admin global) Sites ; (Admin du site) jours fériés
 10e. Calendrier en grille horaire (heures de travail, passé grisé, ligne « maintenant »)
 
+### Phase 2.6
+10g. (Admin global) Calendriers de fériés : règles en clair, aperçu des dates d’une année
+10h. (Admin du site) Site : calendrier choisi, fériés avec leur origine, règle ignorée ou propre au site
+
 ### Phase 3
 11. Créer un meeting
 12. Détail meeting
@@ -526,7 +559,7 @@ Les écrans sont côté **React**. L’API expose les routes `/api/...` correspo
 ### Phase 3.1
 13d. Mon profil (fiche, prénom d’usage, langues, coordonnées personnelles, adresse, anniversaire, contacts d’urgence)
 13f. Accueil : widget « Anniversaires de la semaine »
-13e. Formulaire employé et fiche : poste, cellulaire pro, section personnelle (Admin du site) ; numéro principal dans l’écran Sites
+13e. Formulaire employé et fiche : poste, téléphone pro, section personnelle (Admin du site) ; numéro principal dans l’écran Sites
 
 ### Phase 3.5
 13a. Créer un meeting récurrent (règle + aperçu en clair : « Chaque lundi à 10h, jusqu’au 31 déc. »)
@@ -544,12 +577,12 @@ Les écrans sont côté **React**. L’API expose les routes `/api/...` correspo
 19. Centre de notifications (temps réel)
 20. Base de connaissances : liste / article ; (IT) rédiger un article ; suggestions dans « Nouveau ticket »
 
-### Phase 6
-21. (Manager) Désigner un remplaçant
-22. (Admin du site) Date de départ dans la fiche employé
-
 ### Démo publique
-23. Page de connexion en mode démo (boutons par rôle) + bandeau « Démo »
+21. Page de connexion en mode démo (boutons par rôle) + bandeau « Démo »
+
+### Phase 6
+22. (Manager) Désigner un remplaçant
+23. (Admin du site) Date de départ dans la fiche employé
 
 ---
 
@@ -584,7 +617,8 @@ Les écrans sont côté **React**. L’API expose les routes `/api/...` correspo
 | R25 | Remplaçant d’approbation : un manager désigne un remplaçant pour une période (employé actif du même site, jamais lui-même) ; pendant la période, le remplaçant approuve les demandes de l’équipe, sauf les siennes ; un Admin du site peut toujours approuver (R23) ; sans remplaçant, une demande qui arrive pendant un congé approuvé du manager, ou pour un employé dont le manager est parti, notifie les Admins du site ; la décision garde qui a approuvé « au nom de » qui ; le manager garde ses droits pendant la période |
 | R26 | Date de départ (heure locale du site, ≥ aujourd’hui, fixée par un Admin du site, modifiable ou annulable avant la date) : dès cette date, connexion refusée (R4), retrait des meetings futurs (organisateurs notifiés), annulation de ses meetings futurs avec participants (participants notifiés) et de ses demandes en attente ; à la saisie, avertissement listant ses subordonnés et ses meetings organisés ; tant que ses subordonnés n’ont pas de nouveau manager, leurs demandes notifient les Admins du site (R25) |
 | R27 | Trouver un créneau : pour des participants et une durée, propose les 3 premiers créneaux sur les 14 prochains jours, par tranches de 15 min, jamais dans le passé, à l’intérieur de l’horaire effectif de chacun (dans son fuseau), sans congé, absence, meeting ni bloc ferme ; un bloc souple n’est ignoré que pour un meeting d’équipe (R21) ; sans résultat, message clair indiquant qui bloque le plus (« sans Sam : 4 créneaux ») |
-| R28 | Coordonnées : **professionnelles** (email, numéro du site + poste, cellulaire professionnel, prénom d’usage, langues parlées, local, date d’embauche) visibles dans l’annuaire ; **personnelles** (cellulaire et email personnels, adresse domiciliaire, anniversaire, 0 à 2 contacts d’urgence) dans des tables à part, jamais renvoyées par l’annuaire ; lecture : l’employé, les Admins de son site (R23) et l’Admin global ; son manager direct voit seulement les contacts d’urgence (jamais l’adresse) ; modification : l’employé (« Mon profil ») ou un Admin de son site ; supprimées à la date de départ (R26) ; le prénom d’usage remplace le prénom partout où un nom est affiché, la recherche trouve les deux ; l’anniversaire (jour et mois, sans l’année) n’est montré aux collègues que si l’employé l’a choisi (29 février : affiché le 28 les années non bissextiles) |
+| R28 | Coordonnées : **professionnelles** (email, numéro du site + poste, téléphone professionnel, prénom d’usage, langues parlées, local, date d’embauche) visibles dans l’annuaire ; **personnelles** (cellulaire et email personnels, adresse domiciliaire, anniversaire, 0 à 2 contacts d’urgence) dans des tables à part, jamais renvoyées par l’annuaire ; lecture : l’employé, les Admins de son site (R23) et l’Admin global ; son manager direct voit seulement les contacts d’urgence (jamais l’adresse) ; modification : l’employé (« Mon profil ») ou un Admin de son site ; supprimées à la date de départ (R26) ; le prénom d’usage remplace le prénom partout où un nom est affiché, la recherche trouve les deux ; l’anniversaire (jour et mois, sans l’année) n’est montré aux collègues que si l’employé l’a choisi (29 février : affiché le 28 les années non bissextiles) |
+| R29 | Fériés d’un site = règles de son calendrier (valides à cette date) − règles ignorées par le site + règles propres au site, report de fin de semaine appliqué ; deux règles sur la même date = un seul férié ; modifier une règle ou changer le calendrier d’un site ne s’applique qu’à partir d’aujourd’hui (le passé et les congés déjà comptés ne bougent jamais) ; calendriers gérés par l’Admin global, exceptions par l’Admin du site |
 
 ---
 
@@ -598,13 +632,14 @@ portail-interne/
 │   ├── phase-1-checklist.md
 │   ├── phase-2-checklist.md
 │   ├── phase-2.5-checklist.md
+│   ├── phase-2.6-checklist.md
 │   ├── phase-3-checklist.md
 │   ├── phase-3.1-checklist.md
 │   ├── phase-3.5-checklist.md
 │   ├── phase-4-checklist.md
 │   ├── phase-5-checklist.md
-│   ├── phase-6-checklist.md
-│   └── demo-publique-checklist.md
+│   ├── demo-publique-checklist.md
+│   └── phase-6-checklist.md
 ├── src/
 │   ├── PortailInterne.Api/        ← ASP.NET Core Web API (.NET)
 │   └── portail-interne-web/       ← React (Vite)
@@ -690,6 +725,9 @@ portail-interne/
 | 2026-11-08 | Calendrier enrichi et détail d’un événement (étapes 14 et 13) : meetings qui se chevauchent affichés côte à côte, couleur de chaque personne ; détail ouvert par `?evenement=ID` depuis la grille ou la vue mois ; couleur personnelle changée dans le détail seulement (jamais dans la modification, qui ne touche pas la couleur des autres, R22) ; modifier / annuler réservés à l’organisateur ou à l’Admin, et seulement avant le début ; la modification réutilise le formulaire de création, sans changer le type, avec l’organisateur de l’événement (pas forcément la personne qui modifie) dans le libre / occupé
 | 2026-11-13 | Fin de la phase 3 (front 14b à 17, bonus) : densité de la grille (Compacte / Normale / Aérée) stockée avec la plage d’heures ; un congé apparaît comme une absence d’une journée dans le libre / occupé (motif caché, R17) ; centre de notifications : page, cloche avec les 5 dernières (lien simple sur mobile), compte de non lues partagé, rafraîchi chaque minute et au retour sur l’onglet ; fermer une modale ouverte par l’URL remplace l’entrée d’historique (le retour arrière ne la rouvre pas) ; tous les `DateTime` sont relus comme UTC par une convention EF, sauf les dates de congé ; R21 aussi au déplacement d’un meeting d’équipe ; réponse des participants : un refus rend libre (conflits et libre / occupé l’ignorent), un changement d’heure remet les réponses en attente, l’organisateur est notifié d’un refus et de son retrait seulement
 | 2026-10-12 | Ajout de la phase 3.5 — Meetings récurrents (occurrences calculées, exceptions stockées, R18)
+| 2026-12-02 | Jalon Démo publique déplacé **après la phase 5** (avant la phase 6) : la démo montre congés, meetings, ressources et portail IT ; la phase 3.1 reste un prérequis
+| 2026-12-04 | Ajout de la phase 2.6 — Calendriers de fériés partagés, faite après la phase 3.5 : fériés définis par des règles (date fixe, n-ième jour du mois, Pâques, jour avant une date, date unique, report de fin de semaine) dans des calendriers partagés entre sites ; exceptions par site ; le passé ne bouge jamais (R29)
+| 2026-12-14 | Fin de la phase 3.5 — Meetings récurrents : la règle est stockée, jamais les occurrences (calculées à la volée, heure locale du fuseau de la série, 10 h reste 10 h au changement d’heure) ; mensuelle le 29–31 → dernier jour du mois ; conflits vérifiés sur 12 mois ; « cette occurrence » ne change que titre, description, heure et lieu (participants = ceux de la série) ; « les suivantes » coupe la série ; « toute la série » déjà commencée : textes sur place, heure / règle / participants / lieu → coupée à la prochaine occurrence ; « Trouver un créneau » (R27) : 3 jours différents, fuseau de l’organisateur, 8 h – 17 h en semaine sans horaire, 4 occurrences vérifiées pour une série ; champ **Lieu** (texte, ou lien http(s) seulement, « Rejoindre » ou icône Google Maps pour une adresse) ; participants prévenus d’un changement de lieu ; bonus « 2e mardi du mois » reporté à la phase 2.6 (même calcul que les fériés)
 
 ---
 
@@ -700,14 +738,15 @@ portail-interne/
 | Phase 1 — Auth + annuaire | ✅ Terminée |
 | Phase 2 — Congés + calendrier | ✅ Terminée |
 | Phase 2.5 — Horaires de travail | ✅ Terminée |
-| Phase 3 — Meetings | ⏳ |
-| Phase 3.1 — Coordonnées et profil | ⏳ |
-| Phase 3.5 — Meetings récurrents | ⏳ |
+| Phase 3 — Meetings | ✅ Terminée |
+| Phase 3.1 — Coordonnées et profil | ✅ Terminée |
+| Phase 3.5 — Meetings récurrents | ✅ Terminée |
+| Phase 2.6 — Calendriers de fériés partagés | ⏳ |
 | Phase 4 — Ressources | ⏳ |
 | Phase 5 — Helpdesk IT | ⏳ |
-| Phase 6 — Continuité | ⏳ |
 | Jalon — Démo publique | ⏳ |
+| Phase 6 — Continuité | ⏳ |
 
 ---
 
-*Dernière mise à jour : 2026-10-31*
+*Dernière mise à jour : 2026-12-14*

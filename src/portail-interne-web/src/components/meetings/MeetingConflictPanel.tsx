@@ -1,11 +1,5 @@
-import { OutsideHoursReason, type MeetingConflictResponse, type OutsideHoursReasonId } from "../../api/meetings"
-
-const REASON_LABELS: Record<OutsideHoursReasonId, string> = {
-	[OutsideHoursReason.NotWorking]: "jour non travaillé",
-	[OutsideHoursReason.Holiday]: "jour férié",
-	[OutsideHoursReason.OutsideHours]: "hors des heures de travail",
-	[OutsideHoursReason.Absence]: "absence prévue",
-}
+import { type MeetingConflictResponse } from "../../api/meetings"
+import { REASON_LABELS } from "../../utils/meetings"
 
 export function MeetingConflictPanel({ conflict, myId, isEditing }: {conflict: MeetingConflictResponse, myId: number | undefined, isEditing: boolean}) {
 	function personName(employeeId: number, firstName: string, lastName: string): string {

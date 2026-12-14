@@ -17,10 +17,10 @@ export const primaryButton = `${base} ${regular} bg-sky-600 font-semibold text-w
 export const dangerButton = `${base} ${regular} bg-red-600 font-semibold text-white hover:bg-red-700`
 
 /** Action secondaire (Retour, Terminé, liens « Retour à… »). */
-export const secondaryButton = `${base} ${regular} border border-slate-200 bg-white font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900`
+export const secondaryButton = `${base} ${regular} border border-edge bg-white font-medium text-slate-700 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-900`
 
 /** Action secondaire compacte, dans une ligne de tableau. */
-export const smallSecondaryButton = `${base} border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900`
+export const smallSecondaryButton = `${base} border border-edge bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-400 hover:bg-slate-100 hover:text-slate-900`
 
 /** Bouton icône de l'interface (menu, fermeture de tiroir). */
 export const iconButton = `inline-flex items-center justify-center rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`
@@ -41,8 +41,8 @@ export const textLink = `rounded text-sm font-medium text-sky-700 hover:text-sky
 export function linkClasses(active: boolean, collapsed: boolean): string {
 	const base = "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
 	const state = active
-		? "bg-sky-50 font-medium text-sky-700"
-		: "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+		? "bg-sky-100 font-medium text-sky-800"
+		: "text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
 	const layout = collapsed ? "justify-center" : ""
 	return `${base} ${state} ${layout}`
 }

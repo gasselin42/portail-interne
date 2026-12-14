@@ -6,6 +6,7 @@ import { ErrorBanner } from "../feedback/Banner"
 import { primaryButton, secondaryButton } from "../../ui/buttons"
 import { declareSickLeave, type LeaveRequestResponse } from "../../api/leaves"
 import type { EmployeeDetail } from "../../api/employees"
+import { displayName } from "../../utils/names"
 
 type Props = {
 	open: boolean
@@ -52,7 +53,7 @@ export function DeclareSickLeaveDialog({ open, employee, onClose, onDeclared }: 
 	}
 
 	return (
-		<Modal open={open} title={`Déclarer un congé maladie pour ${employee.firstName} ${employee.lastName}`} onClose={onClose}>
+		<Modal open={open} title={`Déclarer un congé maladie pour ${displayName(employee)}`} onClose={onClose}>
 			{erreur &&
 				<div className="mt-3">
 					<ErrorBanner message={erreur} />

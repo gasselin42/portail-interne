@@ -15,11 +15,11 @@ export function NotificationBell() {
 				<NotificationsOutlined fontSize="small" />
 				<UnreadBadge />
 			</PopoverButton>
-			<PopoverPanel anchor={{ to: "bottom start", gap: 8 }} className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-lg shadow-slate-200/50 w-80 z-50">
+			<PopoverPanel anchor={{ to: "bottom start", gap: 8 }} className="overflow-hidden rounded-2xl border border-edge bg-white shadow-lg shadow-slate-200/50 w-80 z-50">
 				{({ close }) => (
 					<>
 						<NotificationList limit={5} onNavigate={close} />
-						<Link to="/notifications" onClick={() => close()} className={`${textLink} block text-center py-2 border-t-2 border-slate-200`}>
+						<Link to="/notifications" onClick={() => close()} className={`${textLink} block text-center py-2 border-t-2 border-divider`}>
 							Voir toutes les notifications
 						</Link>
 					</>
