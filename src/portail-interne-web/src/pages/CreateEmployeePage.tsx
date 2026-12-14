@@ -52,6 +52,7 @@ export function CreateEmployeePage() {
 	const [erreur, setErreur] = useState<string | null>(null)
 	const errorRef = useRef<HTMLDivElement>(null)
 	
+	const [createdId, setCreatedId] = useState<number | null>(null)
 	const [temporaryPassword, setTemporaryPassword] = useState<string>("")
 	const [passwordDialogOpen, setPasswordDialogOpen] = useState(false)
 	
@@ -183,6 +184,7 @@ export function CreateEmployeePage() {
 				photo,
 			)
 
+			setCreatedId(data.employeeId)
 			setTemporaryPassword(data.temporaryPassword)
 			setPasswordDialogOpen(true)
 		} catch (e) {
@@ -595,8 +597,9 @@ export function CreateEmployeePage() {
 				password={temporaryPassword}
 				employeeName={`${firstName} ${lastName}`}
 				onClose={() => {
-					navigate("/admin/accounts")
+					navigate(`/employees/${createdId}`)
 				}}
+				closeLabel="Voir sa fiche"
 			/>
 		</div>
 	)

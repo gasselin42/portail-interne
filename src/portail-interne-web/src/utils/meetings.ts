@@ -75,3 +75,13 @@ export function meetingTimes({ startAt, endAt }: { startAt: string, endAt: strin
 	const endMinutes = end.date !== start.date ? 1440 : end.minutes
 	return { date: start.date, start: start.minutes, end: endMinutes }
 }
+
+// Un numéro (« 1000 », « 25B », « 310, »), jusqu'à 3 mots (le nom de rue en anglais), puis un type de rue.
+const STREET_NUMBER = /\b\d+[a-z]?,?\s+(?:[\p{L}'.-]+\s+){0,3}(rue|avenue|av\.?|boulevard|boul\.?|blvd|bd|chemin|ch\.|place|pl\.|route|rte|rang|côte|allée|impasse|quai|street|st\.?|road|rd\.?|drive|dr\.?|lane|way)(?=[\s,.]|$)/iu
+
+// Un code postal canadien (« H3B 2X4 », « H3B2X4 ») ou à 5 chiffres (France, États-Unis).
+const POSTAL_CODE = /\b[a-z]\d[a-z]\s?\d[a-z]\d\b|\b\d{5}\b/i
+
+export function looksLikeAddress(location: string): boolean {
+	return (STREET_NUMBER.test(location) || POSTAL_CODE.test(location))
+}
