@@ -58,23 +58,23 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 
 ## Validation manuelle
 
-- [ ] Réunion chaque lundi à 10h visible toutes les semaines, sans saisie répétée
-- [ ] Une occurrence déplacée au mardi n’affecte pas les autres lundis
-- [ ] « Cette occurrence et les suivantes » : les occurrences passées restent inchangées
-- [ ] Une occurrence qui tombe sur un congé approuvé d’un participant est signalée
-- [ ] 10h reste 10h avant et après le passage à l’heure normale (novembre)
-- [ ] Une série « 10 occurrences » s’arrête bien après la 10e
-- [ ] Mensuelle le 31 : comportement conforme à la règle figée
-- [ ] Trouver un créneau avec un collègue de Paris : les propositions tombent dans les heures de travail des deux sites
-- [ ] Personne de libre sur 14 jours : message qui nomme la personne qui bloque le plus
-- [ ] Lieu « https://teams.microsoft.com/… » : lien « Rejoindre » qui ouvre un nouvel onglet
-- [ ] Lieu « 1000 rue Sherbrooke O, Montréal » : texte + icône 📍 qui ouvre Google Maps
-- [ ] Lieu « javascript:alert(1) » : refusé par l’API
-- [ ] Lieu changé sur une seule occurrence : les autres gardent le lieu de la série
+- [x] Réunion chaque lundi à 10h visible toutes les semaines, sans saisie répétée
+- [x] Une occurrence déplacée au mardi n’affecte pas les autres lundis
+- [x] « Cette occurrence et les suivantes » : les occurrences passées restent inchangées
+- [x] Une occurrence qui tombe sur un congé approuvé d’un participant est signalée
+- [x] 10h reste 10h avant et après le passage à l’heure normale (novembre)
+- [x] Une série « 10 occurrences » s’arrête bien après la 10e
+- [x] Mensuelle le 31 : comportement conforme à la règle figée
+- [x] Trouver un créneau avec un collègue de Paris : les propositions tombent dans les heures de travail des deux sites
+- [x] Personne de libre sur 14 jours : message qui nomme la personne qui bloque le plus
+- [x] Lieu « https://teams.microsoft.com/… » : lien « Rejoindre » qui ouvre un nouvel onglet
+- [x] Lieu « 1000 rue Sherbrooke O, Montréal » : texte + icône 📍 qui ouvre Google Maps
+- [x] Lieu « javascript:alert(1) » : refusé par l’API
+- [x] Lieu changé sur une seule occurrence : les autres gardent le lieu de la série
 
 ## Bonus
 
-- [ ] Mensuelle « le 2e mardi du mois »
+- [ ] Mensuelle « le 2e mardi du mois » → **reporté à la phase 2.6** (2026-12-14), avec le calcul « n-ième jour du mois » des fériés
 - [x] Tests API : expansion (changement d’heure, fin par nombre, exceptions), découpe d’une série
 
 ## Notes / blocages

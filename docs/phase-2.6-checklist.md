@@ -60,6 +60,7 @@ Coche au fur et à mesure. Le code n’est fourni que sur demande.
 ## Bonus
 
 - [ ] Modèles de calendriers prêts à importer (Québec, Ontario, France)
+- [ ] Séries mensuelles « le 2e mardi du mois » / « le dernier vendredi du mois » (bonus repris de la phase 3.5) : **un seul calcul** du n-ième jour de la semaine d’un mois, partagé par les fériés et `RecurrenceExpander` ; réglage dans `RecurrenceFields` (« le 14 » ou « le 2e lundi ») et aperçu en clair
 - [ ] Tests API : règles (Pâques sur plusieurs années, report, « lundi avant le 25 mai »), coupe d’une règle, exceptions de site
 
 ## Notes / blocages
