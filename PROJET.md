@@ -294,13 +294,13 @@ Phase 5 : **temps réel** (SignalR) — la cloche se met à jour sans recharger 
 **Exclu :** meetings récurrents (phase 3.5), réservation salle/équipement obligatoire, tickets IT
 
 **Critères de done :**
-- [ ] Bloc personnel OK (ferme et souple, couleur choisie)
-- [ ] Meeting groupe OK
-- [ ] Meeting d’équipe sur un bloc souple : aucun conflit, bloc pâli, propriétaire notifié
-- [ ] Blocage si participant en congé
-- [ ] Conflit → notification(s)
-- [ ] Calendrier à jour pour tous les participants
-- [ ] Un employé voit le libre / occupé d’un collègue, jamais le titre de ses événements
+- [x] Bloc personnel OK (ferme et souple, couleur choisie)
+- [x] Meeting groupe OK
+- [x] Meeting d’équipe sur un bloc souple : aucun conflit, bloc pâli, propriétaire notifié
+- [x] Blocage si participant en congé
+- [x] Conflit → notification(s)
+- [x] Calendrier à jour pour tous les participants
+- [x] Un employé voit le libre / occupé d’un collègue, jamais le titre de ses événements
 
 ---
 
@@ -318,11 +318,11 @@ Phase 5 : **temps réel** (SignalR) — la cloche se met à jour sans recharger 
 **Exclu :** infos de paie, pièces d’identité, informations médicales
 
 **Critères de done :**
-- [ ] L’annuaire affiche « 514 555-1234, poste 2045 » et jamais une coordonnée personnelle
-- [ ] Un employé modifie son contact d’urgence dans Mon profil
-- [ ] Son manager voit le contact d’urgence, pas son cellulaire personnel ; un collègue ne voit ni l’un ni l’autre
-- [ ] « Alex » s’affiche partout pour Alexandra ; chercher « Alexandra » ou « Alex » la trouve
-- [ ] Filtrer l’annuaire sur « anglais » ne montre que les employés qui le parlent
+- [x] L’annuaire affiche « 514 555-1234, poste 2045 » et jamais une coordonnée personnelle
+- [x] Un employé modifie son contact d’urgence dans Mon profil
+- [x] Son manager voit le contact d’urgence, pas son cellulaire personnel ; un collègue ne voit ni l’un ni l’autre
+- [x] « Alex » s’affiche partout pour Alexandra ; chercher « Alexandra » ou « Alex » la trouve
+- [x] Filtrer l’annuaire sur « anglais » ne montre que les employés qui le parlent
 
 ---
 
