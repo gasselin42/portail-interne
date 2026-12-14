@@ -738,8 +738,8 @@ portail-interne/
 | Phase 1 — Auth + annuaire | ✅ Terminée |
 | Phase 2 — Congés + calendrier | ✅ Terminée |
 | Phase 2.5 — Horaires de travail | ✅ Terminée |
-| Phase 3 — Meetings | ⏳ |
-| Phase 3.1 — Coordonnées et profil | ⏳ |
+| Phase 3 — Meetings | ✅ Terminée |
+| Phase 3.1 — Coordonnées et profil | ✅ Terminée |
 | Phase 3.5 — Meetings récurrents | ✅ Terminée |
 | Phase 2.6 — Calendriers de fériés partagés | ⏳ |
 | Phase 4 — Ressources | ⏳ |
