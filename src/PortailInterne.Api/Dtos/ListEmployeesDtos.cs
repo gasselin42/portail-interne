@@ -27,7 +27,9 @@ public class EmployeeDetailResponse : EmployeeListItemResponse
     public int? ManagerId { get; set; }
     public string? ManagerFirstName { get; set; }
     public string? ManagerLastName { get; set; }
+	public bool CanAdminister { get; set; }
 	public bool CanManage { get; set; }
+	public bool IsActive { get; set; }
 }
 
 public class AdminEmployeeResponse : EmployeeDetailResponse
@@ -35,6 +37,9 @@ public class AdminEmployeeResponse : EmployeeDetailResponse
     public Role Role { get; set; }
 	public int AnnualLeaveDays { get; set; }
 	public int SiteId { get; set; }
+	public int UserAccountId { get; set; }
+	public bool AccountIsActive { get; set; }
+	public bool MustChangePassword { get; set; }
 }
 
 public class EmployeeLookupItem

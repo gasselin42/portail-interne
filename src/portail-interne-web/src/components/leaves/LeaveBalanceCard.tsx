@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { todayIso } from "../../utils/date"
 import { useAsync } from "../../hooks/useAsync"
-import { getLeaveBalance } from "../../api/leaves"
+import { getEmployeeLeaveBalance, getLeaveBalance } from "../../api/leaves"
 import { iconButton } from "../../ui/buttons"
 import { ChevronLeft, ChevronRight } from "@mui/icons-material"
 import { ErrorBanner } from "../feedback/Banner"
@@ -9,18 +9,20 @@ import { leaveSwatchBackground } from "../../ui/leaveBandBackground"
 
 type Props = {
 	/** Change après une annulation : le solde est rechargé. */
-	refreshKey: number
+	refreshKey?: number
+	employeeId?: number
+	embedded?: boolean
 }
 
-export function LeaveBalanceCard({ refreshKey }: Props) {
+export function LeaveBalanceCard({ refreshKey, employeeId, embedded = false }: Props) {
 	const [year, setYear] = useState(() => Number(todayIso().slice(0, 4)))
 	const { data, error, loading, retry } = useAsync(
-		(signal) => getLeaveBalance(year, signal),
-		[year, refreshKey]
+		(signal) => employeeId ? getEmployeeLeaveBalance(employeeId, year, signal) : getLeaveBalance(year, signal),
+		[year, employeeId, refreshKey]
 	)
 
 	return (
-		<section aria-labelledby="balance-title" className="mb-6 rounded-xl border border-edge bg-white px-5 py-4 shadow-sm shadow-slate-200/50">
+		<section aria-labelledby="balance-title" className={`${embedded ? "" : "mb-6 border border-edge bg-white shadow-sm shadow-slate-200/50 px-5 py-4"} rounded-xl`}>
 			{error ? (
 				<ErrorBanner message={error} onRetry={retry} />
 			) : (

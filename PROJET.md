@@ -441,7 +441,6 @@ Après la phase 5 : la démo montre congés, meetings, ressources et portail IT.
 - Temps supplémentaire constaté (déclaration + approbation), banque d’heures
 - Export des jours sans solde pour la paie
 - Quarts de nuit (horaire passant minuit) et plusieurs blocs par jour
-- **Bientôt** — Fiche d’employé centrale pour l’Admin : enrichir `FicheEmployePage` (`/employees/:id`) avec le compte (rôle, actif, mot de passe), l’horaire et les congés ; y mener depuis l’annuaire, la gestion des comptes et la création. Côté API, il manque seulement la lecture des congés et du solde d’un autre employé (Admin de son site, R23)
 
 ---
 
@@ -728,6 +727,7 @@ portail-interne/
 | 2026-12-02 | Jalon Démo publique déplacé **après la phase 5** (avant la phase 6) : la démo montre congés, meetings, ressources et portail IT ; la phase 3.1 reste un prérequis
 | 2026-12-04 | Ajout de la phase 2.6 — Calendriers de fériés partagés, faite après la phase 3.5 : fériés définis par des règles (date fixe, n-ième jour du mois, Pâques, jour avant une date, date unique, report de fin de semaine) dans des calendriers partagés entre sites ; exceptions par site ; le passé ne bouge jamais (R29)
 | 2026-12-14 | Fin de la phase 3.5 — Meetings récurrents : la règle est stockée, jamais les occurrences (calculées à la volée, heure locale du fuseau de la série, 10 h reste 10 h au changement d’heure) ; mensuelle le 29–31 → dernier jour du mois ; conflits vérifiés sur 12 mois ; « cette occurrence » ne change que titre, description, heure et lieu (participants = ceux de la série) ; « les suivantes » coupe la série ; « toute la série » déjà commencée : textes sur place, heure / règle / participants / lieu → coupée à la prochaine occurrence ; « Trouver un créneau » (R27) : 3 jours différents, fuseau de l’organisateur, 8 h – 17 h en semaine sans horaire, 4 occurrences vérifiées pour une série ; champ **Lieu** (texte, ou lien http(s) seulement, « Rejoindre » ou icône Google Maps pour une adresse) ; participants prévenus d’un changement de lieu ; bonus « 2e mardi du mois » reporté à la phase 2.6 (même calcul que les fériés)
+| 2026-12-15 | Fiche d’employé centrale : `FicheEmployePage` regroupe le compte (rôle, actif, mot de passe temporaire, réinitialisation, lien « Modifier l’employé »), visible par l’Admin de son site ou l’Admin global (jamais un Admin global pour un simple Admin), et les congés (solde, à venir, récents sur 90 jours, sans les annulés), visibles par le manager direct ou l’Admin de son site ; un employé désactivé reste lisible par qui peut l’administrer, avec un bandeau « Compte désactivé » ; sur sa propre fiche, seuls le rôle et le lien de modification ; la liste des comptes mène à la fiche (icône de l’annuaire) au lieu de Modifier / Réinit. mdp ; la modification d’un employé revient à sa fiche
 
 ---
 

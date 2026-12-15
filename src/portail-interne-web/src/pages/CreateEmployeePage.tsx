@@ -65,8 +65,8 @@ export function CreateEmployeePage() {
 	const siteChanged = originalSiteId !== null && siteId !== originalSiteId
 
 	const { id } = useParams()
-	const employeId = id ? Number(id) : null
-	const enEdition = employeId !== null
+	const employeeId = id ? Number(id) : null
+	const enEdition = employeeId !== null
 
 	const navigate = useNavigate()
 	const photoInputRef = useRef<HTMLInputElement>(null)
@@ -76,16 +76,16 @@ export function CreateEmployeePage() {
 	const workPhoneCountry = (site?.countryCode ?? me?.siteCountryCode ?? "CA")
 
 	useEffect(() => {
-		if (!enEdition || employeId === null) return
+		if (!enEdition || employeeId === null) return
 
-		getAdminEmployee(employeId)
+		getAdminEmployee(employeeId)
 			.then((employee) => {
 				setFirstName(employee.firstName)
 				setLastName(employee.lastName)
 				setEmail(employee.email)
 				setDepartement(employee.departement)
 				setOfficeLocation(employee.officeLocation ?? "")
-				setRole(employee.role as RoleId)
+				setRole(employee.role)
 				setJobTitle(employee.jobTitle)
 				setWorkPhone(employee.workPhone ?? "")
 				setPhoneExtension(employee.phoneExtension ?? "")
@@ -105,7 +105,7 @@ export function CreateEmployeePage() {
 				setExistingPhotoUrl(employee.photoUrl)
 			})
 			.catch((e) => setErreur(e instanceof Error ? e.message : "Employé introuvable"))
-	}, [enEdition, employeId])
+	}, [enEdition, employeeId])
 
 	useEffect(() => {
 		if (erreur) errorRef.current?.focus()
@@ -142,9 +142,9 @@ export function CreateEmployeePage() {
 
 			setEnCours(true)
 
-			if (enEdition && employeId !== null) {
+			if (enEdition && employeeId !== null) {
 				await updateEmployee(
-					employeId,
+					employeeId,
 					{
 						firstName,
 						lastName,
@@ -161,7 +161,7 @@ export function CreateEmployeePage() {
 					},
 					photo,
 				)
-				navigate("/admin/accounts")
+				navigate(`/employees/${employeeId}`)
 				return
 			}
 
@@ -253,9 +253,15 @@ export function CreateEmployeePage() {
 					: "Crée un employé et noter le mot de passe temporaire."
 				}
 				actions={
-					<Link to="/admin/accounts" className={secondaryButton}>
-						Retour aux comptes
-					</Link>
+					enEdition ? (
+						<Link to={`/employees/${employeeId}`} className={secondaryButton}>
+							Retour à la fiche
+						</Link>
+					) : (
+						<Link to="/admin/accounts" className={secondaryButton}>
+							Retour aux comptes
+						</Link>
+					)
 				}
 			/>
 
@@ -578,7 +584,7 @@ export function CreateEmployeePage() {
 								id="manager"
 								value={manager}
 								onChange={setManager}
-								excludeTeamOf={employeId ?? undefined}
+								excludeTeamOf={employeeId ?? undefined}
 								siteId={siteId ?? undefined}
 								clearLabel="Retirer le manager"
 							/>

@@ -20,6 +20,8 @@ import { EmergencyContacts } from "../components/profile/EmergencyContacts"
 import { ContactsForm } from "../components/profile/ContactsForm"
 import { displayName } from "../utils/names"
 import { LANGUAGE_LABELS } from "../utils/languages"
+import { AccountSection } from "../components/employees/AccountSection"
+import { LeavesSection } from "../components/employees/LeavesSection"
 
 export function FicheEmployePage() {
 	const { id } = useParams()
@@ -101,6 +103,17 @@ export function FicheEmployePage() {
 				employee && me && (
 					<>
 						<section className="mt-6 overflow-hidden rounded-2xl border border-edge bg-white p-6 shadow-sm shadow-slate-200/50">
+							{!employee.isActive && (
+								<div role="note" className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 mb-6">
+									<p className="font-medium text-sm text-slate-800">
+										Compte désactivé.
+									</p>
+									<p className="text-sm text-slate-800">
+										Cet employé ne peut plus se connecter et n'apparaît plus dans l'annuaire.
+									</p>
+								</div>
+							)}
+							
 							{/* Rangée du haut : photo, nom, action */}
 							<div className="flex flex-wrap items-center gap-5">
 								<EmployeePhoto
@@ -188,6 +201,15 @@ export function FicheEmployePage() {
 								</div>
 							</dl>
 						</section>
+
+						{employee.canAdminister &&
+							<AccountSection employeeId={employee.id} employeeName={displayName(employee)} onActiveChanged={(value) => setEmployee((e) => e === null ? null :({ ...e, isActive: value }))} isSelf={employee.id === me.employeeId} />
+						}
+
+						{employee.canManage &&
+							<LeavesSection employeeId={employee.id} />
+						}
+
 						{privateInfo?.details && siteCountry && (
 							<div className="w-full mt-4 overflow-hidden rounded-2xl border border-edge bg-white p-6 shadow-sm shadow-slate-200/50">
 								<button

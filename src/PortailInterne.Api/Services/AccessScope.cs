@@ -39,6 +39,11 @@ public class AccessScope
 		return _callerSiteId.Value;
 	}
 
+	/// <summary>L'appelant peut-il gérer ce compte ? Son site, et jamais un Admin global s'il ne l'est pas lui-même.</summary>
+	public async Task<bool> CanAdministerAsync(Employee employee, Role? role) =>
+		await CanAdministerSiteAsync(employee.SiteId)
+		&& (IsGlobalAdmin || role != Role.GlobalAdmin);
+
 	/// <summary>Admin global : tous les sites. Admin : seulement le sien.</summary>
 	public async Task<bool> CanAdministerSiteAsync(int siteId) =>
 		IsGlobalAdmin || (IsAdmin && await CallerSiteIdAsync() == siteId);

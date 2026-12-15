@@ -79,10 +79,15 @@ public class EmployeesController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<EmployeeDetailResponse>> GetEmployeeById(int id)
     {
-        var employee = await _db.Employees.AsNoTracking().Include(e => e.Site).Include(e => e.Languages).FirstOrDefaultAsync(e => e.Id == id);
+        var employee = await _db.Employees
+			.AsNoTracking()
+			.Include(e => e.UserAccount)
+			.Include(e => e.Site)
+			.Include(e => e.Languages)
+			.FirstOrDefaultAsync(e => e.Id == id);
 
-        if (employee is null || !employee.IsActive)
-            return NotFound();
+        if (employee is null || employee.UserAccount is null || (!employee.IsActive && !await _scope.CanAdministerAsync(employee, employee.UserAccount.Role)))
+			return NotFound();
 
         var employeeDetails = new EmployeeDetailResponse
         {
@@ -105,7 +110,9 @@ public class EmployeesController : ControllerBase
                 ? null
                 : PhotoStorage.UrlFor(employee.PhotoFileName),
 			HireDate = employee.HireDate,
-			Languages = employee.Languages.Select(l => l.LanguageCode).Order().ToList()
+			Languages = employee.Languages.Select(l => l.LanguageCode).Order().ToList(),
+			CanAdminister = await _scope.CanAdministerAsync(employee, employee.UserAccount.Role),
+			IsActive = employee.IsActive
         };
 
         if (employee.ManagerId is not null)
