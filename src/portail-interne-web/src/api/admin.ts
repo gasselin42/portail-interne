@@ -184,8 +184,8 @@ export async function resetAccountPassword(id: number): Promise<{ temporaryPassw
 	return (await res.json()) as { temporaryPassword: string }
 }
 
-export async function getAdminEmployee(id: number): Promise<EmployeeEdition> {
-	const res = await apiFetch(`/api/admin/employees/${id}`)
+export async function getAdminEmployee(id: number, signal?: AbortSignal): Promise<EmployeeEdition> {
+	const res = await apiFetch(`/api/admin/employees/${id}`, { signal })
 	if (!res.ok) {
 		throw new Error(await readApiError(res, "Impossible de charger l'employé"))
 	}

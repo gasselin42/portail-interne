@@ -155,7 +155,7 @@ public class AdminController(AppDbContext db, PasswordService passwords, PhotoSt
         if (employee is null || employee.UserAccount is null || employee.UserAccount.Role is null)
             return NotFound();
 
-		if (!await CanAdministerAsync(employee, employee.UserAccount.Role))
+		if (!await _scope.CanAdministerAsync(employee, employee.UserAccount.Role))
 			return NotFound();
 
 		Employee? manager = null;
@@ -166,6 +166,7 @@ public class AdminController(AppDbContext db, PasswordService passwords, PhotoSt
         var employeeDetails = new AdminEmployeeResponse
         {
             Id = employee.Id,
+			UserAccountId = employee.UserAccount.Id,
             FirstName = employee.FirstName,
 			PreferredName = employee.PreferredName,
             LastName = employee.LastName,
@@ -188,7 +189,9 @@ public class AdminController(AppDbContext db, PasswordService passwords, PhotoSt
 			AnnualLeaveDays = employee.AnnualLeaveDays,
 			SiteId = employee.SiteId,
 			HireDate = employee.HireDate,
-			Languages = employee.Languages.Select(l => l.LanguageCode).Order().ToList()
+			Languages = employee.Languages.Select(l => l.LanguageCode).Order().ToList(),
+			AccountIsActive = employee.UserAccount.IsActive,
+			MustChangePassword = employee.UserAccount.MustChangePassword
         };
 
         return Ok(employeeDetails);
@@ -207,7 +210,7 @@ public class AdminController(AppDbContext db, PasswordService passwords, PhotoSt
 		if (employee is null || employee.UserAccount is null)
 			return NotFound();
 
-		if (!await CanAdministerAsync(employee, employee.UserAccount.Role))
+		if (!await _scope.CanAdministerAsync(employee, employee.UserAccount.Role))
 			return NotFound();
 
 		if (request.Role == Role.GlobalAdmin && !_scope.IsGlobalAdmin)
@@ -239,6 +242,9 @@ public class AdminController(AppDbContext db, PasswordService passwords, PhotoSt
 
         if (employee.UserAccount is null || request.Role is null)
 			return BadRequest(new { message = "Rôle manquant." });
+
+		if (employee.Id == _scope.CallerEmployeeId && request.Role != employee.UserAccount.Role)
+			return BadRequest(new { message = "Tu ne peux pas changer ton propre rôle." });
 
 		var phoneNumber = PhoneNumberRules.Normalize(request.WorkPhone, site.CountryCode);
 
@@ -350,7 +356,7 @@ public class AdminController(AppDbContext db, PasswordService passwords, PhotoSt
 		if (account is null || account.Employee is null)
 			return NotFound();
 
-		if (!await CanAdministerAsync(account.Employee, account.Role))
+		if (!await _scope.CanAdministerAsync(account.Employee, account.Role))
 			return NotFound();
 
         var userAccountIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -377,7 +383,7 @@ public class AdminController(AppDbContext db, PasswordService passwords, PhotoSt
 		if (account is null || account.Employee is null)
 			return NotFound();
 
-		if (!await CanAdministerAsync(account.Employee, account.Role))
+		if (!await _scope.CanAdministerAsync(account.Employee, account.Role))
 			return NotFound();
 
         var userAccountIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -440,10 +446,5 @@ public class AdminController(AppDbContext db, PasswordService passwords, PhotoSt
 
 		return null;
     }
-
-	/// <summary>L'appelant peut-il gérer ce compte ? Son site, et jamais un Admin global s'il ne l'est pas lui-même.</summary>
-	private async Task<bool> CanAdministerAsync(Employee employee, Role? role) =>
-		await _scope.CanAdministerSiteAsync(employee.SiteId)
-		&& (_scope.IsGlobalAdmin || role != Role.GlobalAdmin);
 }
 

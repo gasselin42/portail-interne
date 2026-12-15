@@ -1,61 +1,15 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import WarningAmber from "@mui/icons-material/WarningAmber"
-import { LockReset, Edit } from "@mui/icons-material"
-import {
-	listAccounts,
-	setAccountActive,
-	resetAccountPassword,
-	DEPARTEMENT_LABELS,
-	type AccountListItem,
-	ROLE_LABELS,
-	type RoleId,
-	Role,
-} from "../api/admin"
+import { ContactPage } from "@mui/icons-material"
+import { listAccounts, setAccountActive, DEPARTEMENT_LABELS, type AccountListItem } from "../api/admin"
+import { RoleBadge } from "../components/accounts/RoleBadge"
 import { ErrorBanner } from "../components/feedback/Banner"
-import { ConfirmDialog } from "../components/dialogs/ConfirmDialog"
-import { TemporaryPasswordDialog } from "../components/dialogs/TemporaryPasswordDialog"
-import { primaryButton, rowIconButton, smallSecondaryButton } from "../ui/buttons"
+import { primaryButton, rowIconButton } from "../ui/buttons"
 import { PageHeader } from "../components/common/PageHeader"
 import { SearchBar } from "../components/common/SearchBar"
 import { useAsync } from "../hooks/useAsync"
-
-function AccountActiveToggle({
-	checked,
-	disabled,
-	onChange,
-}: {
-	checked: boolean
-	disabled?: boolean
-	onChange: (next: boolean) => void
-}) {
-	return (
-		<label className={`relative inline-block h-[34px] w-[60px] ${disabled ? "opacity-50" : ""}`}>
-			<input
-				type="checkbox"
-				className="peer sr-only"
-				checked={checked}
-				disabled={disabled}
-				onChange={(e) => onChange(e.target.checked)}
-			/>
-			<span className="peer-focus-visible:ring-2 peer-focus-visible:ring-sky-300 absolute inset-0 cursor-pointer rounded-full bg-zinc-300 transition peer-checked:bg-sky-500 peer-disabled:cursor-not-allowed before:absolute before:bottom-1 before:left-1 before:h-[26px] before:w-[26px] before:rounded-full before:bg-white before:shadow-sm before:transition before:content-[''] peer-checked:before:translate-x-[26px]" />
-		</label>
-	)
-}
-
-const ROLE_BADGE_STYLES: Record<RoleId, string> = {
-	[Role.GlobalAdmin]: "bg-indigo-100 text-indigo-800",
-	[Role.Admin]: "bg-sky-100 text-sky-800",
-	[Role.Employé]: "bg-zinc-100 text-zinc-700",
-}
-
-function RoleBadge({ role }: { role: RoleId }) {
-	return (
-		<span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${ROLE_BADGE_STYLES[role]}`}>
-			{ROLE_LABELS[role]}
-		</span>
-	)
-}
+import { AccountActiveToggle } from "../components/accounts/AccountActiveToggle"
 
 export function AdminAccountsPage() {
 	const [search, setSearch] = useState("")
@@ -63,16 +17,6 @@ export function AdminAccountsPage() {
 	const [searchRun, setSearchRun] = useState(0)
 	const [actionError, setActionError] = useState<string | null>(null)
 	const [togglingId, setTogglingId] = useState<number | null>(null)
-	const [resettingId, setResettingId] = useState<number | null>(null)
-	const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null)
-	const [resetForName, setResetForName] = useState<string | null>(null)
-	const [passwordDialogOpen, setPasswordDialogOpen] = useState(false)
-	const [confirmOpen, setConfirmOpen] = useState(false)
-	const [selectedAccount, setSelectedAccount] = useState<AccountListItem | null>(null)
-
-	const resetMessage = selectedAccount
-		? `Un mot de passe temporaire sera généré pour ${selectedAccount.firstName} ${selectedAccount.lastName}. Son mot de passe actuel ne fonctionnera plus, et ${selectedAccount.firstName} devra en choisir un nouveau à sa prochaine connexion.`
-		: ""
 
 	const { data, error, loading, retry, setData } = useAsync((signal) => listAccounts(query || undefined, signal), [query, searchRun])
 	const accounts = data ?? []
@@ -100,40 +44,6 @@ export function AdminAccountsPage() {
 		} finally {
 			setTogglingId(null)
 		}
-	}
-
-	async function handleResetPassword(account: AccountListItem) {
-		setActionError(null)
-		setResetForName(null)
-		setTemporaryPassword(null)
-		setPasswordDialogOpen(false)
-		setResettingId(account.userAccountId)
-		try {
-			const data = await resetAccountPassword(account.userAccountId)
-			setTemporaryPassword(data.temporaryPassword)
-			setResetForName(`${account.firstName} ${account.lastName}`)
-			setData((prev) =>
-				prev.map((a) =>
-					a.userAccountId === account.userAccountId ? { ...a, mustChangePassword: true } : a,
-				),
-			)
-		} catch (e) {
-			setActionError(e instanceof Error ? e.message : "Impossible de réinitialiser le mot de passe")
-		} finally {
-			setResettingId(null)
-		}
-	}
-
-	async function handleResetting() {
-		if (!selectedAccount) return
-
-		await handleResetPassword(selectedAccount)
-		setConfirmOpen(false)
-	}
-
-	function openResetConfirm(account: AccountListItem) {
-		setSelectedAccount(account)
-		setConfirmOpen(true)
 	}
 
 	return (
@@ -219,6 +129,7 @@ export function AdminAccountsPage() {
 										</td>
 										<td className="px-5 py-3.5">
 											<AccountActiveToggle
+												label={`Compte de ${account.firstName} ${account.lastName} actif`}
 												checked={account.accountIsActive}
 												disabled={togglingId === account.userAccountId}
 												onChange={(next) => handleToggle(account, next)}
@@ -227,23 +138,13 @@ export function AdminAccountsPage() {
 										<td className="w-0 px-5 py-3.5 whitespace-nowrap">
 											<div className="flex items-center gap-2">
 												<Link
-													to={`/admin/employees/${account.employeeId}/edit`}
-													title="Modifier"
-													aria-label={`Modifier ${account.firstName} ${account.lastName}`}
+													to={`/employees/${account.employeeId}`}
+													title="Voir la fiche"
+													aria-label={`Voir la fiche de ${account.firstName} ${account.lastName}`}
 													className={rowIconButton}
 												>
-													<Edit fontSize="small" />
+													<ContactPage fontSize="small" />
 												</Link>
-												<button
-													type="button"
-													disabled={resettingId === account.userAccountId}
-													onClick={() => openResetConfirm(account)}
-													title="Réinitialiser le mot de passe"
-													className={smallSecondaryButton}
-												>
-													<LockReset fontSize="small" />
-													{resettingId === account.userAccountId ? "…" : "Réinit. mdp"}
-												</button>
 												{account.mustChangePassword && (
 													<span
 														title="Mot de passe temporaire à changer"
@@ -261,31 +162,6 @@ export function AdminAccountsPage() {
 					</div>
 				)}
 			</section>
-			<ConfirmDialog
-				open={confirmOpen}
-				title="Réinitialiser le mot de passe ?"
-				message={resetMessage}
-				confirmLabel="Réinitialiser"
-				busyLabel="Réinitialisation…"
-				onConfirm={handleResetting}
-				onClose={() => setConfirmOpen(false)}
-				onAfterClose={() => {
-					if (temporaryPassword) setPasswordDialogOpen(true)
-				}}
-			/>
-			<TemporaryPasswordDialog
-				key={temporaryPassword ?? "aucun"}
-				open={passwordDialogOpen}
-				password={temporaryPassword ?? ""}
-				employeeName={resetForName ?? ""}
-				onClose={() => {
-					setPasswordDialogOpen(false)
-				}}
-				onAfterClose={() => {
-					setTemporaryPassword(null)
-					setResetForName(null)
-				}}
-			/>
 		</div>
 	)
 }

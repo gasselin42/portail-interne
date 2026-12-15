@@ -84,6 +84,14 @@ export async function listLeaves(signal?: AbortSignal): Promise<LeaveRequestResp
 	return (await res.json()) as LeaveRequestResponse[]
 }
 
+export async function getEmployeeLeaves(employeeId: number, signal?: AbortSignal): Promise<LeaveRequestResponse[]> {
+	const res = await apiFetch(`/api/employees/${employeeId}/leaves`, { signal })
+	if (!res.ok) {
+		throw new Error(await readApiError(res, "Impossible de charger les congés"))
+	}
+	return (await res.json()) as LeaveRequestResponse[]
+}
+
 export async function listLeavesPending(signal?: AbortSignal): Promise<LeaveRequestResponse[]> {
 	const res = await apiFetch("/api/leaves/pending", { signal })
 	if (!res.ok) {
@@ -139,7 +147,21 @@ export async function getLeaveBalance(year: number, signal?: AbortSignal): Promi
 	const res = await apiFetch(`/api/leaves/balance?${query}`, { signal })
 
 	if (!res.ok) {
-		throw new Error(await readApiError(res, "Impossible de traiter la demande"))
+		throw new Error(await readApiError(res, "Impossible de charger le solde"))
+	}
+
+	return (await res.json()) as LeaveBalance
+}
+
+export async function getEmployeeLeaveBalance(employeeId: number, year: number, signal?: AbortSignal): Promise<LeaveBalance> {
+	const query = new URLSearchParams()
+
+	query.set("year", year.toString())
+	
+	const res = await apiFetch(`/api/employees/${employeeId}/leaves/balance?${query}`, { signal })
+
+	if (!res.ok) {
+		throw new Error(await readApiError(res, "Impossible de charger le solde"))
 	}
 
 	return (await res.json()) as LeaveBalance

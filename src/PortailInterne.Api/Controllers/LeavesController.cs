@@ -177,25 +177,7 @@ public class LeavesController : ControllerBase
         if (employeeIdClaim is null || !int.TryParse(employeeIdClaim, out var employeeId))
             return Unauthorized();
 
-        var leaves = await _db.LeaveRequests
-            .AsNoTracking()
-            .Where(l => l.EmployeeId == employeeId)
-            .OrderBy(l => l.StartDate)
-            .ThenBy(l => l.EndDate)
-            .Select(l => new LeaveRequestResponse
-            {
-                Id = l.Id,
-                EmployeeId = l.EmployeeId,
-                StartDate = l.StartDate,
-                EndDate = l.EndDate,
-                Type = l.Type,
-                Status = l.Status,
-                Reason = l.Reason,
-                CreatedAt = l.CreatedAt,
-				CreatedByFirstName = l.CreatedBy != null ? l.CreatedBy.PreferredName ?? l.CreatedBy.FirstName : null,
-				CreatedByLastName = l.CreatedBy != null ? l.CreatedBy.LastName : null
-            })
-            .ToListAsync();
+        var leaves = await ListLeaveRequests(employeeId);
 
 		await _leaveUsage.AddUsageAsync(leaves);
 
@@ -229,6 +211,41 @@ public class LeavesController : ControllerBase
             CreatedAt = leave.CreatedAt
         });
     }
+
+	[HttpGet("/api/employees/{id:int}/leaves")]
+	public async Task<ActionResult<List<LeaveRequestResponse>>> GetEmployeeLeaves(int id)
+	{
+		var employee = await _db.Employees
+			.AsNoTracking()
+			.FirstOrDefaultAsync(e => e.Id == id);
+
+        if (employee is null || ! await _scope.CanManageAsync(employee))
+			return NotFound();
+
+		var leaves = await ListLeaveRequests(employee.Id);
+
+		await _leaveUsage.AddUsageAsync(leaves);
+
+        return Ok(leaves);
+	}
+
+	[HttpGet("/api/employees/{id:int}/leaves/balance")]
+	public async Task<ActionResult<LeaveBalanceResponse>> GetEmployeeLeavesBalance(int id, [FromQuery] int? year)
+	{
+		var employee = await _db.Employees
+			.AsNoTracking()
+			.FirstOrDefaultAsync(e => e.Id == id);
+
+        if (employee is null || ! await _scope.CanManageAsync(employee))
+			return NotFound();
+
+		var y = year ?? (await _siteClock.TodayForAsync(employee.Id)).Year;
+
+		if (y < 2000 || y > 2100)
+			return BadRequest(new { message = "Année invalide." });
+
+		return Ok(await GetBalance(employee.Id, y));
+	}
 
     [HttpGet("pending")]
     public async Task<ActionResult<List<LeaveRequestResponse>>> Pending()
@@ -350,50 +367,7 @@ public class LeavesController : ControllerBase
 		if (y < 2000 || y > 2100)
 			return BadRequest(new { message = "Année invalide." });
 
-		var annualDays = await _db.Employees
-			.Where(e => e.Id == employeeId)
-			.Select(e => e.AnnualLeaveDays)
-			.FirstAsync();
-		
-		// Congés qui consomment le solde et touchent l'année demandée
-		var leaves = await _db.LeaveRequests
-			.AsNoTracking()
-			.Where(l => l.EmployeeId == employeeId
-					&& l.Type == LeaveType.Conge
-					&& (l.Status == LeaveStatus.EnAttente || l.Status == LeaveStatus.Approuve)
-					&& l.StartDate.Year <= y && l.EndDate.Year >= y)
-			.Select(l => new { l.Id, l.StartDate, l.EndDate, l.Status })
-			.ToListAsync();
-		
-		var usage = await _leaveUsage.UsageForAsync([employeeId]);
-
-		int approved = 0, pending = 0, unpaid = 0;
-
-		foreach (var leave in leaves)
-		{
-			if (!usage.TryGetValue(leave.Id, out var u))
-				continue;
-
-			var unpaidInYear = u.UnpaidDates.Count(d => d.Year == y);
-			var paidInYear = u.WorkedDates.Count(d => d.Year == y) - unpaidInYear;
-
-			if (leave.Status == LeaveStatus.Approuve)
-				approved += paidInYear;
-			else
-				pending += paidInYear;
-
-			unpaid += unpaidInYear;
-		}
-
-		return Ok(new LeaveBalanceResponse
-		{
-			Year = y,
-			AnnualDays = annualDays,
-			ApprovedDays = approved,
-			PendingDays = pending,
-			RemainingDays = Math.Max(0, annualDays - approved - pending),
-			UnpaidDays = unpaid,
-		});
+		return Ok(await GetBalance(employeeId, y));
 	}
 
 	[HttpGet("balance/preview")]
@@ -435,6 +409,77 @@ public class LeavesController : ControllerBase
 			WorkingDays = usage.WorkingDays,
 			UnpaidDates = usage.UnpaidDates,
 		});
+	}
+
+	private Task<List<LeaveRequestResponse>> ListLeaveRequests(int employeeId)
+	{
+		return _db.LeaveRequests
+            .AsNoTracking()
+            .Where(l => l.EmployeeId == employeeId)
+            .OrderBy(l => l.StartDate)
+            .ThenBy(l => l.EndDate)
+            .Select(l => new LeaveRequestResponse
+            {
+                Id = l.Id,
+                EmployeeId = l.EmployeeId,
+                StartDate = l.StartDate,
+                EndDate = l.EndDate,
+                Type = l.Type,
+                Status = l.Status,
+                Reason = l.Reason,
+                CreatedAt = l.CreatedAt,
+				CreatedByFirstName = l.CreatedBy != null ? l.CreatedBy.PreferredName ?? l.CreatedBy.FirstName : null,
+				CreatedByLastName = l.CreatedBy != null ? l.CreatedBy.LastName : null
+            })
+            .ToListAsync();
+	}
+
+	private async Task<LeaveBalanceResponse> GetBalance(int employeeId, int year)
+	{
+		var annualDays = await _db.Employees
+			.Where(e => e.Id == employeeId)
+			.Select(e => e.AnnualLeaveDays)
+			.FirstAsync();
+		
+		// Congés qui consomment le solde et touchent l'année demandée
+		var leaves = await _db.LeaveRequests
+			.AsNoTracking()
+			.Where(l => l.EmployeeId == employeeId
+					&& l.Type == LeaveType.Conge
+					&& (l.Status == LeaveStatus.EnAttente || l.Status == LeaveStatus.Approuve)
+					&& l.StartDate.Year <= year && l.EndDate.Year >= year)
+			.Select(l => new { l.Id, l.StartDate, l.EndDate, l.Status })
+			.ToListAsync();
+		
+		var usage = await _leaveUsage.UsageForAsync([employeeId]);
+
+		int approved = 0, pending = 0, unpaid = 0;
+
+		foreach (var leave in leaves)
+		{
+			if (!usage.TryGetValue(leave.Id, out var u))
+				continue;
+
+			var unpaidInYear = u.UnpaidDates.Count(d => d.Year == year);
+			var paidInYear = u.WorkedDates.Count(d => d.Year == year) - unpaidInYear;
+
+			if (leave.Status == LeaveStatus.Approuve)
+				approved += paidInYear;
+			else
+				pending += paidInYear;
+
+			unpaid += unpaidInYear;
+		}
+
+		return new LeaveBalanceResponse
+		{
+			Year = year,
+			AnnualDays = annualDays,
+			ApprovedDays = approved,
+			PendingDays = pending,
+			RemainingDays = Math.Max(0, annualDays - approved - pending),
+			UnpaidDays = unpaid,
+		};
 	}
 
 	/// <summary>

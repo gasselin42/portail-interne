@@ -1,5 +1,5 @@
 import type { CountryCode } from "libphonenumber-js"
-import type { DepartementId } from "./admin"
+import type { DepartementId, RoleId } from "./admin"
 import { apiFetch, readApiError } from "./client"
 
 export type EmployeeListItem = {
@@ -26,12 +26,17 @@ export type EmployeeDetail = EmployeeListItem & {
 	managerId: number | null
 	managerFirstName: string | null
 	managerLastName: string | null
+	canAdminister: boolean
 	canManage: boolean
+	isActive: boolean
 }
 
 export type EmployeeEdition = EmployeeDetail & {
-	role: number | null
+	role: RoleId
 	siteId: number
+	userAccountId: number
+	accountIsActive: boolean
+	mustChangePassword: boolean
 }
 
 /** Le minimum pour afficher une personne sélectionnée. */

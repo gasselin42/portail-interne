@@ -33,6 +33,7 @@ export function AppLayout() {
 	const [preferencesVersion, setPreferencesVersion] = useState(0)
 
 	const { pathname } = useLocation()
+	useEffect(() => { window.scrollTo(0, 0) }, [pathname])
 
 	function toggleCollapsed() {
 		const next = !collapsed
