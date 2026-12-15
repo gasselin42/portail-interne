@@ -67,6 +67,7 @@ export function CreateEmployeePage() {
 	const { id } = useParams()
 	const employeeId = id ? Number(id) : null
 	const enEdition = employeeId !== null
+	const isSelf = enEdition && employeeId === me?.employeeId
 
 	const navigate = useNavigate()
 	const photoInputRef = useRef<HTMLInputElement>(null)
@@ -466,7 +467,9 @@ export function CreateEmployeePage() {
 							</label>
 							<select
 								id="role"
+								aria-describedby={isSelf ? "self-alert" : ""}
 								required
+								disabled={isSelf}
 								value={role ?? ""}
 								onChange={(e) =>
 									setRole(e.target.value === "" ? null : (Number(e.target.value) as RoleId))
@@ -480,6 +483,11 @@ export function CreateEmployeePage() {
 									</option>
 								))}
 							</select>
+							{isSelf && (
+								<p id="self-alert" className="mt-1 text-xs text-slate-500">
+									Un autre admin doit changer ton rôle.
+								</p>
+							)}
 						</div>
 					</div>
 

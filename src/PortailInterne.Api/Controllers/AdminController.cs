@@ -243,6 +243,9 @@ public class AdminController(AppDbContext db, PasswordService passwords, PhotoSt
         if (employee.UserAccount is null || request.Role is null)
 			return BadRequest(new { message = "Rôle manquant." });
 
+		if (employee.Id == _scope.CallerEmployeeId && request.Role != employee.UserAccount.Role)
+			return BadRequest(new { message = "Tu ne peux pas changer ton propre rôle." });
+
 		var phoneNumber = PhoneNumberRules.Normalize(request.WorkPhone, site.CountryCode);
 
 		if (phoneNumber.Error is not null)

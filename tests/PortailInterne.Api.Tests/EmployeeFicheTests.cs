@@ -166,6 +166,53 @@ public class EmployeeFicheTests
 		Assert.True(afterOn.AccountIsActive);
 	}
 
+	// ─── Son propre rôle ───────────────────────────────────────────────────
+
+	/// <summary>Un Admin (ou un Admin global) ne change pas son propre rôle : 400, et le rôle reste le même.</summary>
+	[Theory]
+	[InlineData("alex@test.local", Role.Admin, Role.Employee)]
+	[InlineData("gaby@test.local", Role.GlobalAdmin, Role.Admin)]
+	public async Task On_ne_change_pas_son_propre_role(string email, Role current, Role requested)
+	{
+		using var api = new ApiFactory().Start();
+		var caller = await api.LoginAsync(email);
+		var self = email.StartsWith("alex") ? api.Team.Alex : api.Team.Gaby;
+
+		var res = await caller.PatchAsync($"/api/admin/employees/{self.Id}", EmployeeForm(self.FirstName, self.SiteId, requested));
+		var after = (await caller.GetFromJsonAsync<AdminEmployeeResponse>($"/api/admin/employees/{self.Id}"))!;
+
+		Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+		Assert.Equal(current, after.Role);
+	}
+
+	/// <summary>Garder son rôle reste permis : on peut modifier le reste de sa propre fiche.</summary>
+	[Fact]
+	public async Task On_modifie_sa_propre_fiche_en_gardant_son_role()
+	{
+		using var api = new ApiFactory().Start();
+		var alex = await api.LoginAsync("alex@test.local");
+
+		var res = await alex.PatchAsync($"/api/admin/employees/{api.Team.Alex.Id}", EmployeeForm("Alexandre", api.Team.Alex.SiteId, Role.Admin));
+		var after = (await alex.GetFromJsonAsync<AdminEmployeeResponse>($"/api/admin/employees/{api.Team.Alex.Id}"))!;
+
+		Assert.True(res.IsSuccessStatusCode);
+		Assert.Equal(("Alexandre", Role.Admin), (after.FirstName, after.Role));
+	}
+
+	/// <summary>Changer le rôle d'un autre employé reste permis.</summary>
+	[Fact]
+	public async Task L_admin_change_le_role_d_un_autre_employe()
+	{
+		using var api = new ApiFactory().Start();
+		var alex = await api.LoginAsync("alex@test.local");
+
+		var res = await alex.PatchAsync($"/api/admin/employees/{api.Team.Jane.Id}", EmployeeForm("Jane", api.Team.Jane.SiteId, Role.Admin));
+		var after = (await alex.GetFromJsonAsync<AdminEmployeeResponse>($"/api/admin/employees/{api.Team.Jane.Id}"))!;
+
+		Assert.True(res.IsSuccessStatusCode);
+		Assert.Equal(Role.Admin, after.Role);
+	}
+
 	// ─── Congés d'un autre employé ─────────────────────────────────────────
 
 	[Theory]
@@ -256,6 +303,19 @@ public class EmployeeFicheTests
 	}
 
 	// ─── Outils ────────────────────────────────────────────────────────────
+
+	/// <summary>Formulaire multipart de modification d'un employé.</summary>
+	private static MultipartFormDataContent EmployeeForm(string firstName, int siteId, Role role) => new()
+	{
+		{ new StringContent(firstName), "firstName" },
+		{ new StringContent("Test"), "lastName" },
+		{ new StringContent($"{firstName.ToLowerInvariant()}.form@test.local"), "email" },
+		{ new StringContent(((int)Departement.TI).ToString()), "departement" },
+		{ new StringContent(((int)role).ToString()), "role" },
+		{ new StringContent("20"), "annualLeaveDays" },
+		{ new StringContent(siteId.ToString()), "siteId" },
+		{ new StringContent("2024-03-03"), "hireDate" },
+	};
 
 	private static void Deactivate(ApiFactory api, int employeeId) => api.WithDb(db =>
 	{
